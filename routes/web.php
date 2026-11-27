@@ -51,6 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('contratistas/documentos', [ContratistaDashboardController::class, 'documentos'])->name('contratistas.documentos');
 
     // Gestión de trabajadores
+    Route::get('trabajadores/documentacion/export', [TrabajadorDocumentacionController::class, 'export'])->name('trabajadores.documentacion.export');
     Route::get('trabajadores/documentacion', [TrabajadorDocumentacionController::class, 'index'])->name('trabajadores.documentacion');
     Route::resource('trabajadores', \App\Http\Controllers\TrabajadorController::class);
     Route::post('trabajadores/import', [\App\Http\Controllers\TrabajadorImportController::class, 'import'])->name('trabajadores.import');

@@ -38,6 +38,7 @@ import {
     Ban,
     Check,
     Clock,
+    Download,
     FileQuestion,
     Search,
     X,
@@ -249,6 +250,24 @@ export default function TrabajadorDocumentacionIndex({
         router.get('/trabajadores/documentacion', {}, { preserveState: true });
     };
 
+    const buildExportHref = (): string => {
+        const params = new URLSearchParams();
+
+        if (search.trim()) {
+            params.set('search', search.trim());
+        }
+
+        if (estado) {
+            params.set('estado', estado);
+        }
+
+        if (isAdmin && contratistaId) {
+            params.set('contratista_id', contratistaId);
+        }
+
+        return `/trabajadores/documentacion/export?${params.toString()}`;
+    };
+
     const buildPageHref = (pageNumber: number): string => {
         const params = new URLSearchParams();
 
@@ -284,7 +303,13 @@ export default function TrabajadorDocumentacionIndex({
                             contratista actual
                         </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button asChild variant="outline">
+                            <a href={buildExportHref()}>
+                                <Download className="mr-2 h-4 w-4" />
+                                Exportar Excel
+                            </a>
+                        </Button>
                         <Badge variant="outline">
                             {resumen.en_pagina} en esta página
                         </Badge>

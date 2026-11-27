@@ -6,6 +6,7 @@ use App\Models\DocumentoTrabajador;
 use App\Models\TipoDocumento;
 use App\Models\Trabajador;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class MatrizDocumentacionService
@@ -20,65 +21,16 @@ class MatrizDocumentacionService
         $tipoIds = $tiposDocumentos->pluck('id')->all();
         $ahora = now();
 
-        $search = trim((string) ($filtros['search'] ?? ''));
-        $contratistaId = $filtros['contratista_id'] ?? null;
-
-        $trabajadores = Trabajador::query()
-            ->select(['id', 'documento', 'nombre', 'apellido', 'estado', 'contratista_id'])
-            ->with('contratista:id,razon_social')
-            ->when($contratistaId !== null, fn ($query) => $query->where('contratista_id', $contratistaId))
-            ->when($contratistaId === null && ! $esAdmin, fn ($query) => $query->whereRaw('1 = 0'))
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('nombre', 'like', "%{$search}%")
-                        ->orWhere('apellido', 'like', "%{$search}%")
-                        ->orWhere('documento', 'like', "%{$search}%");
-                });
-            })
-            ->when($filtros['estado'] ?? null, fn ($query, $estado) => $query->where('estado', $estado))
-            ->orderBy('apellido')
-            ->orderBy('nombre')
+        $trabajadores = $this->queryTrabajadores($filtros, $esAdmin)
             ->paginate(self::POR_PAGINA)
             ->withQueryString();
 
         $trabajadorIds = $trabajadores->pluck('id')->all();
         $documentos = $this->documentosPorTrabajador($trabajadorIds, $tipoIds);
 
-        $trabajadores->through(function (Trabajador $trabajador) use ($tiposDocumentos, $documentos, $ahora) {
-            $celdas = [];
-            $faltantes = 0;
-
-            foreach ($tiposDocumentos as $tipo) {
-                $documento = $documentos->get("{$trabajador->id}:{$tipo['id']}");
-                $celda = $this->buildCelda(
-                    documento: $documento,
-                    tipo: $tipo,
-                    contratistaTrabajadorId: (int) $trabajador->contratista_id,
-                    ahora: $ahora,
-                );
-
-                $celdas[(string) $tipo['id']] = $celda;
-
-                if ($celda['estado'] !== 'vigente') {
-                    $faltantes++;
-                }
-            }
-
-            return [
-                'id' => $trabajador->id,
-                'documento' => $trabajador->documento,
-                'nombre_completo' => trim("{$trabajador->nombre} {$trabajador->apellido}"),
-                'estado' => $trabajador->estado,
-                'contratista' => [
-                    'id' => $trabajador->contratista?->id,
-                    'razon_social' => $trabajador->contratista?->razon_social,
-                ],
-                'celdas' => $celdas,
-                'total' => $tiposDocumentos->count(),
-                'vigentes' => $tiposDocumentos->count() - $faltantes,
-                'faltantes' => $faltantes,
-            ];
-        });
+        $trabajadores->through(
+            fn (Trabajador $trabajador) => $this->buildFila($trabajador, $tiposDocumentos, $documentos, $ahora),
+        );
 
         $filas = $trabajadores->getCollection();
 
@@ -90,6 +42,88 @@ class MatrizDocumentacionService
                 'completos' => $filas->filter(fn (array $fila) => $fila['faltantes'] === 0)->count(),
                 'con_faltantes' => $filas->filter(fn (array $fila) => $fila['faltantes'] > 0)->count(),
             ],
+        ];
+    }
+
+    public function buildExport(array $filtros, bool $esAdmin): array
+    {
+        $tiposDocumentos = $this->tiposDocumentosRequeridos();
+        $tipoIds = $tiposDocumentos->pluck('id')->all();
+        $ahora = now();
+
+        $trabajadores = $this->queryTrabajadores($filtros, $esAdmin)->get();
+        $documentos = $this->documentosPorTrabajador($trabajadores->pluck('id')->all(), $tipoIds);
+
+        $filas = $trabajadores->map(
+            fn (Trabajador $trabajador) => $this->buildFila($trabajador, $tiposDocumentos, $documentos, $ahora),
+        );
+
+        return [
+            'tipos_documentos' => $tiposDocumentos->values()->all(),
+            'filas' => $filas->all(),
+        ];
+    }
+
+    private function queryTrabajadores(array $filtros, bool $esAdmin): Builder
+    {
+        $search = trim((string) ($filtros['search'] ?? ''));
+        $contratistaId = $filtros['contratista_id'] ?? null;
+
+        return Trabajador::query()
+            ->select(['id', 'documento', 'nombre', 'apellido', 'estado', 'contratista_id'])
+            ->with('contratista:id,razon_social')
+            ->when($contratistaId !== null, fn (Builder $query) => $query->where('contratista_id', $contratistaId))
+            ->when($contratistaId === null && ! $esAdmin, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($search !== '', function (Builder $query) use ($search) {
+                $query->where(function (Builder $query) use ($search) {
+                    $query->where('nombre', 'like', "%{$search}%")
+                        ->orWhere('apellido', 'like', "%{$search}%")
+                        ->orWhere('documento', 'like', "%{$search}%");
+                });
+            })
+            ->when($filtros['estado'] ?? null, fn (Builder $query, string $estado) => $query->where('estado', $estado))
+            ->orderBy('apellido')
+            ->orderBy('nombre');
+    }
+
+    private function buildFila(
+        Trabajador $trabajador,
+        Collection $tiposDocumentos,
+        Collection $documentos,
+        CarbonInterface $ahora,
+    ): array {
+        $celdas = [];
+        $faltantes = 0;
+
+        foreach ($tiposDocumentos as $tipo) {
+            $documento = $documentos->get("{$trabajador->id}:{$tipo['id']}");
+            $celda = $this->buildCelda(
+                documento: $documento,
+                tipo: $tipo,
+                contratistaTrabajadorId: (int) $trabajador->contratista_id,
+                ahora: $ahora,
+            );
+
+            $celdas[(string) $tipo['id']] = $celda;
+
+            if ($celda['estado'] !== 'vigente') {
+                $faltantes++;
+            }
+        }
+
+        return [
+            'id' => $trabajador->id,
+            'documento' => $trabajador->documento,
+            'nombre_completo' => trim("{$trabajador->nombre} {$trabajador->apellido}"),
+            'estado' => $trabajador->estado,
+            'contratista' => [
+                'id' => $trabajador->contratista?->id,
+                'razon_social' => $trabajador->contratista?->razon_social,
+            ],
+            'celdas' => $celdas,
+            'total' => $tiposDocumentos->count(),
+            'vigentes' => $tiposDocumentos->count() - $faltantes,
+            'faltantes' => $faltantes,
         ];
     }
 
