@@ -14,6 +14,7 @@ use App\Http\Controllers\ContratistaRegistrationController;
 use App\Http\Controllers\CuadraturaAsistenciaController;
 use App\Http\Controllers\DocumentoTrabajadorFirmaController;
 use App\Http\Controllers\PackingSyncController;
+use App\Http\Controllers\TrabajadorDocumentacionController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
@@ -50,6 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('contratistas/documentos', [ContratistaDashboardController::class, 'documentos'])->name('contratistas.documentos');
 
     // Gestión de trabajadores
+    Route::get('trabajadores/documentacion', [TrabajadorDocumentacionController::class, 'index'])->name('trabajadores.documentacion');
     Route::resource('trabajadores', \App\Http\Controllers\TrabajadorController::class);
     Route::post('trabajadores/import', [\App\Http\Controllers\TrabajadorImportController::class, 'import'])->name('trabajadores.import');
     Route::get('trabajadores/template/download', [\App\Http\Controllers\TrabajadorImportController::class, 'downloadTemplate'])->name('trabajadores.template');

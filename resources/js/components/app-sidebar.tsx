@@ -130,6 +130,11 @@ export function AppSidebar() {
             icon: Users,
         },
         {
+            title: 'Matriz Documentación',
+            href: '/trabajadores/documentacion',
+            icon: ClipboardCheck,
+        },
+        {
             title: 'Estados de Pago',
             href: '/estados-pago',
             icon: CreditCard,

@@ -27,12 +27,13 @@ return new class extends Migration
 
         // Backfill: los documentos existentes pertenecen al contratista actual
         // del trabajador en el momento de la ejecución de la migración.
-        DB::statement(<<<'SQL'
-            UPDATE documentos_trabajadores dt
-            INNER JOIN trabajadores t ON t.id = dt.trabajador_id
-            SET dt.contratista_id = t.contratista_id
-            WHERE dt.contratista_id IS NULL
-        SQL);
+        DB::table('documentos_trabajadores')
+            ->whereNull('contratista_id')
+            ->update([
+                'contratista_id' => DB::raw(
+                    '(SELECT trabajadores.contratista_id FROM trabajadores WHERE trabajadores.id = documentos_trabajadores.trabajador_id)'
+                ),
+            ]);
     }
 
     /**
