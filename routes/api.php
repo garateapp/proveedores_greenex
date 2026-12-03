@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\AsistenciaQrController;
+use App\Http\Controllers\Api\AsistenciaSinMarcaController;
 use App\Http\Controllers\Api\ControlAccessLogIngestController;
 use App\Http\Controllers\Api\TarjetaQrMovimientoController;
 use App\Http\Controllers\Api\TicketBatchController;
@@ -36,6 +37,10 @@ Route::prefix('v1')->group(function () {
 
     // Registro de asistencia por QR de tarjeta
     Route::post('/asistencias/qr', [AsistenciaQrController::class, 'store']);
+
+    // Trabajadores con control de acceso pero sin marcación en app (turno actual)
+    Route::get('/asistencias/sin-marca', [AsistenciaSinMarcaController::class, '__invoke'])
+        ->middleware('garatepass');
 
     // Movimientos de tarjeta QR (entrada/salida de la línea para baño, café, etc.)
     Route::post('/tarjeta-qr/movimientos', [TarjetaQrMovimientoController::class, 'store']);
