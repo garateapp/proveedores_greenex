@@ -42,18 +42,11 @@ class PackingAttendanceReportService
             ->orderBy('nombre')
             ->get();
 
-        $turnoUbicacionIds = $turnos
-            ->flatMap->ubicaciones
-            ->pluck('id')
-            ->unique()
-            ->values();
-
         $startOfDay = $reportDate->copy();
         $endOfDay = $reportDate->copy()->endOfDay();
 
         $appMarks = MarcacionPacking::query()
             ->with(['trabajador.contratista', 'ubicacion.padre'])
-            ->whereIn('ubicacion_id', $turnoUbicacionIds)
             ->whereBetween('marcado_en', [$startOfDay, $endOfDay])
             ->orderBy('marcado_en')
             ->get();
@@ -235,6 +228,10 @@ class PackingAttendanceReportService
 
             $logsEnTurno = $logs->filter(fn (ControlAccessLog $log): bool => $this->controlLogBelongsToWindow($log, $turnoInicio, $turnoFin))->values();
 
+            if ($marcacionesEnTurno->isEmpty() && $logsEnTurno->isEmpty()) {
+                continue;
+            }
+
             $trabajador = $marcacionesEnTurno->first()?->trabajador ?? $logsEnTurno->first()?->trabajador;
 
             $rows->push($this->buildRow(
@@ -296,8 +293,8 @@ class PackingAttendanceReportService
         $horaInicio = $turno->hora_inicio?->format('H:i:s');
         $horaFin = $turno->hora_fin?->format('H:i:s');
 
-        $inicio = Carbon::parse("{$turnoDate} {$horaInicio}", $timezone)->subHour();
-        $fin = Carbon::parse("{$turnoDate} {$horaFin}", $timezone)->addHour();
+        $inicio = Carbon::parse("{$turnoDate} {$horaInicio}", $timezone)->subMinutes(75);
+        $fin = Carbon::parse("{$turnoDate} {$horaFin}", $timezone)->addMinutes(75);
 
         if ($fin->lte($inicio)) {
             $fin->addDay();
@@ -356,14 +353,23 @@ class PackingAttendanceReportService
             'status_priority' => $this->statusPriority($status),
             'has_multiple_marks' => $marcaciones->count() > 1,
             'marcaciones_count' => $marcaciones->count(),
-            'ubicaciones' => $marcaciones
-                ->map(fn (MarcacionPacking $m): ?string => $m->ubicacion?->nombre_completo ?? $m->ubicacion_texto)
-                ->filter()
-                ->unique()
-                ->values()
-                ->all(),
-            'ubicacion_padre' => $firstMarcacion?->ubicacion?->padre?->nombre ?? null,
-            'ubicacion' => $firstMarcacion?->ubicacion?->nombre_completo ?? null,
+            'ubicaciones' => $marcaciones->isNotEmpty()
+                ? $marcaciones
+                    ->map(fn (MarcacionPacking $m): ?string => $m->ubicacion?->nombre_completo ?? $m->ubicacion_texto)
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all()
+                : $turno->ubicaciones
+                    ->map(fn ($u): string => $u->nombre_completo)
+                    ->values()
+                    ->all(),
+            'ubicacion_padre' => $firstMarcacion?->ubicacion?->padre?->nombre
+                ?? $turno->ubicaciones->first()?->padre?->nombre
+                ?? null,
+            'ubicacion' => $firstMarcacion?->ubicacion?->nombre_completo
+                ?? $turno->ubicaciones->first()?->nombre_completo
+                ?? null,
             'vale_almuerzo' => $valeAlmuerzo,
             'marcaciones' => $this->formatMarcaciones($marcaciones),
         ];

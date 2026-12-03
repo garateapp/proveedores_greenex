@@ -10,7 +10,7 @@ use App\Models\Trabajador;
 use App\Models\Turno;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
-
+use Illuminate\Support\Facades\Log;
 class AsistenciaSinMarcaController extends Controller
 {
     public function __invoke(AsistenciaSinMarcaRequest $request): JsonResponse
@@ -33,11 +33,12 @@ class AsistenciaSinMarcaController extends Controller
         $ubicacionIds = $turno->ubicaciones->pluck('id')->filter()->values()->all();
 
         $controlPersonalIds = ControlAccessLog::query()
-            ->whereBetween('fecha', [$inicio, $fin])
+            ->whereBetween('primera_entrada', [$inicio, $fin])
             ->pluck('personal_id')
             ->unique()
             ->values()
-            ->all();
+                    ->all();
+            Log::info('Control Personal IDs: ' . $inicio . ' - ' . $fin . ' => ' . implode(', ', $controlPersonalIds));
 
         if (empty($controlPersonalIds)) {
             return response()->json([
@@ -114,8 +115,8 @@ class AsistenciaSinMarcaController extends Controller
         $horaInicio = $turno->hora_inicio?->format('H:i:s');
         $horaFin = $turno->hora_fin?->format('H:i:s');
 
-        $inicio = Carbon::parse("{$turnoDate} {$horaInicio}", $timezone)->subHour();
-        $fin = Carbon::parse("{$turnoDate} {$horaFin}", $timezone)->addHour();
+        $inicio = Carbon::parse("{$turnoDate} {$horaInicio}", $timezone)->subMinutes(75);
+        $fin = Carbon::parse("{$turnoDate} {$horaFin}", $timezone)->addMinutes(75);
 
         if ($fin->lte($inicio)) {
             $fin->addDay();

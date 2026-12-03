@@ -24,8 +24,7 @@ class PackingAttendanceReportController extends Controller
             rows: $report['rows'],
             turnoId: isset($validated['turno_id']) ? (int) $validated['turno_id'] : null,
             status: $validated['status'] ?? null,
-        )->filter(fn (array $row): bool => $row['contratista'] !== null)
-            ->values();
+        )->values();
 
         $summary = $service->buildSummary($rows);
 
@@ -83,8 +82,7 @@ class PackingAttendanceReportController extends Controller
             rows: $report['rows'],
             turnoId: isset($validated['turno_id']) ? (int) $validated['turno_id'] : null,
             status: $validated['status'] ?? null,
-        )->filter(fn (array $row): bool => $row['contratista'] !== null)
-            ->values();
+        )->values();
 
         $report['rows'] = $rows;
         $report['summary'] = $service->buildSummary($rows);
