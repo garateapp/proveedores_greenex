@@ -111,10 +111,19 @@ export default function TurnosIndex({ turnos, ubicaciones, filters }: Props) {
             hora_fin: '18:00',
             descripcion: '',
             activo: true,
-            ubicacion_ids: [],
+            ubicacion_ids: ubicaciones.map((ubicacion) => ubicacion.id),
         });
         turnoForm.clearErrors();
         setShowDialog(true);
+    };
+
+    const handleSelectAllLocations = (selected: boolean) => {
+        turnoForm.setData(
+            'ubicacion_ids',
+            selected
+                ? ubicaciones.map((ubicacion) => ubicacion.id)
+                : [],
+        );
     };
 
     const openEditDialog = (turno: TurnoItem) => {
@@ -541,7 +550,27 @@ export default function TurnosIndex({ turnos, ubicaciones, filters }: Props) {
                         </div>
 
                         <div className="space-y-3">
-                            <Label>Ubicaciones</Label>
+                            <div className="flex items-center justify-between">
+                                <Label>Ubicaciones</Label>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                        handleSelectAllLocations(
+                                            !turnoForm.data.ubicacion_ids
+                                                .length ||
+                                            turnoForm.data.ubicacion_ids
+                                                .length !==
+                                                ubicaciones.length,
+                                        )
+                                    }
+                                >
+                                    {turnoForm.data.ubicacion_ids.length ===
+                                    ubicaciones.length
+                                        ? 'Deseleccionar todas'
+                                        : 'Seleccionar todas'}
+                                </Button>
+                            </div>
                             <div className="grid max-h-64 gap-2 overflow-y-auto rounded-md border p-3 md:grid-cols-2">
                                 {ubicaciones.map((ubicacion) => (
                                     <label
