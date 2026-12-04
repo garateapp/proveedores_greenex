@@ -85,7 +85,10 @@ export default function PackingMarcacionesReport({
     const [dateFrom, setDateFrom] = useState(filters.date_from);
     const [dateTo, setDateTo] = useState(filters.date_to);
     const [selectedContratistaIds, setSelectedContratistaIds] = useState<number[]>(filters.contratista_ids);
-    const [turnoId, setTurnoId] = useState(filters.turno_id);
+    const [turnoId, setTurnoId] = useState<string>(() => {
+        const initial = filters.turno_id;
+        return initial && initial !== '' ? initial : 'all';
+    });
 
     const toggleContratista = (id: number) => {
         setSelectedContratistaIds((prev) =>
@@ -98,7 +101,7 @@ export default function PackingMarcacionesReport({
             date_from: dateFrom || '',
             date_to: dateTo || '',
             contratista_ids: selectedContratistaIds,
-            turno_id: turnoId || '',
+            ...(turnoId && turnoId !== 'all' ? { turno_id: turnoId } : {}),
         };
 
         router.get('/admin/packing/marcaciones/reporte', params, {
@@ -114,7 +117,7 @@ export default function PackingMarcacionesReport({
             ...(selectedContratistaIds.length > 0
                 ? { contratista_ids: selectedContratistaIds.join(',') }
                 : {}),
-            ...(turnoId ? { turno_id: turnoId } : {}),
+            ...(turnoId && turnoId !== 'all' ? { turno_id: turnoId } : {}),
         });
 
         window.location.href = `/admin/packing/marcaciones/reporte/export?${params.toString()}`;
@@ -124,7 +127,7 @@ export default function PackingMarcacionesReport({
         setDateFrom('');
         setDateTo('');
         setSelectedContratistaIds([]);
-        setTurnoId('');
+        setTurnoId('all');
 
         router.get('/admin/packing/marcaciones/reporte', {}, {
             preserveState: true,
@@ -212,15 +215,18 @@ export default function PackingMarcacionesReport({
                                             <SelectValue placeholder="Todos los turnos" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">Todos los turnos</SelectItem>
-                                            {turnos.map((turno) => (
+                                            <SelectItem value="all">Todos los turnos</SelectItem>
+                                            {turnos.map((turno) => {
+                                            const id = turno.id ?? 0;
+                                            return (
                                                 <SelectItem
-                                                    key={turno.id}
-                                                    value={turno.id.toString()}
+                                                    key={id}
+                                                    value={id.toString()}
                                                 >
                                                     {turno.nombre} ({turno.hora_inicio} - {turno.hora_fin})
                                                 </SelectItem>
-                                            ))}
+                                            );
+                                        })}
                                         </SelectContent>
                                     </Select>
                                 </div>
