@@ -28,6 +28,7 @@ import {
     QrCode,
     Settings,
     TicketCheck,
+    Report,
     UploadCloud,
     Users,
     UtensilsCrossed,
@@ -148,6 +149,11 @@ export function AppSidebar() {
             title: 'Marcaciones Packing',
             href: '/packing/marcaciones',
             icon: ClipboardList,
+        },
+        {
+            title: 'Reporte Marcaciones Packing',
+            href: '/admin/packing/marcaciones/reporte',
+            icon: Report,
         },
     ];
 
