@@ -28,7 +28,7 @@ import {
     QrCode,
     Settings,
     TicketCheck,
-    Report,
+    FileBarChart,
     UploadCloud,
     Users,
     UtensilsCrossed,
