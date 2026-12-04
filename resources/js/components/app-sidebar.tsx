@@ -150,11 +150,7 @@ export function AppSidebar() {
             href: '/packing/marcaciones',
             icon: ClipboardList,
         },
-        {
-            title: 'Reporte Marcaciones Packing',
-            href: '/admin/packing/marcaciones/reporte',
-            icon: FileBarChart,
-        },
+
     ];
 
     const documentacionItems: NavItem[] = [
@@ -193,6 +189,11 @@ export function AppSidebar() {
                             title: 'Reporte asistencia packing',
                             href: '/admin/packing/asistencia-reporte',
                             icon: ClipboardCheck,
+                        },
+                        {
+                            title: 'Reporte Marcaciones Packing',
+                            href: '/admin/packing/marcaciones/reporte',
+                            icon: FileBarChart,
                         },
                         {
                             title: 'Cuadratura asistencia',
