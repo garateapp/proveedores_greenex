@@ -153,7 +153,7 @@ export function AppSidebar() {
         {
             title: 'Reporte Marcaciones Packing',
             href: '/admin/packing/marcaciones/reporte',
-            icon: Report,
+            icon: FileBarChart,
         },
     ];
 
