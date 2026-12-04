@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\PackingAttendanceReportController;
 use App\Http\Controllers\Admin\PackingMarcacionController;
+use App\Http\Controllers\Admin\PackingMarcacionesReportController;
 use App\Http\Controllers\Admin\PackingTarjetaAsignacionController;
 use App\Http\Controllers\Admin\PackingTarjetaController;
 use App\Http\Controllers\Admin\PlantillaDocumentoTrabajadorController;
@@ -137,6 +138,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('tarjetas/{tarjeta}/trabajador/autorizado-multiples', [PackingTarjetaController::class, 'toggleAutorizadoMultiples'])->name('tarjetas.trabajador.autorizado-multiples');
             Route::patch('tarjetas/{tarjeta}/trabajador/dieta-hipocalorica', [PackingTarjetaController::class, 'toggleDietaHipocalorica'])->name('tarjetas.trabajador.dieta-hipocalorica');
             Route::get('marcaciones', [PackingMarcacionController::class, 'index'])->name('marcaciones.index');
+            Route::get('marcaciones/reporte', [PackingMarcacionesReportController::class, 'index'])->name('marcaciones.reporte.index');
+            Route::get('marcaciones/reporte/export', [PackingMarcacionesReportController::class, 'export'])->name('marcaciones.reporte.export');
             Route::get('asistencia-reporte', [PackingAttendanceReportController::class, 'index'])->name('asistencia-reporte.index');
             Route::get('asistencia-reporte/export', [PackingAttendanceReportController::class, 'export'])->name('asistencia-reporte.export');
             Route::post('sync', [PackingSyncController::class, 'store'])->name('sync.store');
