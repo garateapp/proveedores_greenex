@@ -12,11 +12,28 @@ class PackingMarcacionesReportRequest extends FormRequest
         return $this->user()?->isAdmin() ?? false;
     }
 
+    public function prepareForValidation(): void
+    {
+        $contratistaIds = $this->input('contratista_ids');
+
+        if (is_string($contratistaIds) && $contratistaIds !== '') {
+            $this->merge([
+                'contratista_ids' => explode(',', $contratistaIds),
+            ]);
+        }
+
+        $turnoId = $this->input('turno_id');
+
+        if ($turnoId === 'all' || $turnoId === '') {
+            $this->merge(['turno_id' => null]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'date_to' => ['nullable', 'date_format:Y-m-d'],
             'contratista_ids' => ['nullable', 'array'],
             'contratista_ids.*' => ['integer', 'exists:contratistas,id'],
             'turno_id' => ['nullable', 'integer', 'exists:turnos,id'],
