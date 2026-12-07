@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\AsistenciaQrController;
 use App\Http\Controllers\Api\AsistenciaSinMarcaController;
 use App\Http\Controllers\Api\ControlAccessLogIngestController;
+use App\Http\Controllers\Api\ScanController;
 use App\Http\Controllers\Api\TarjetaQrMovimientoController;
 use App\Http\Controllers\Api\TicketBatchController;
 use App\Http\Controllers\Api\TicketConsultaController;
@@ -71,4 +72,18 @@ Route::prefix('v1')->group(function () {
         Route::post('/redeem', TicketRedeemController::class);
         Route::get('/consulta', TicketConsultaController::class);
     });
+});
+
+// Filtro Garate — API pública para app Expo y panel web
+Route::prefix('v1')->name('api.v1.')->group(function () {
+    Route::middleware(['api.token', 'throttle:'.config('scan.rate_limit', '60,1')])->group(function () {
+        Route::post('/escaneos', [ScanController::class, 'store'])->name('escaneos.store');
+        Route::get('/escaneos', [ScanController::class, 'index'])->name('escaneos.index');
+        Route::get('/resumen', [ScanController::class, 'resumen'])->name('resumen');
+        Route::get('/estado', [ScanController::class, 'estado'])->name('estado');
+    });
+
+    Route::get('/filtros', function () {
+        return \App\Models\Filter::active()->orderBy('position')->get(['id', 'name']);
+    })->name('filtros');
 });

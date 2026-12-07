@@ -11,6 +11,7 @@ use App\Models\Turno;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+
 class AsistenciaSinMarcaController extends Controller
 {
     public function __invoke(AsistenciaSinMarcaRequest $request): JsonResponse
@@ -37,8 +38,8 @@ class AsistenciaSinMarcaController extends Controller
             ->pluck('personal_id')
             ->unique()
             ->values()
-                    ->all();
-            Log::info('Control Personal IDs: ' . $inicio . ' - ' . $fin . ' => ' . implode(', ', $controlPersonalIds));
+            ->all();
+        Log::info('Control Personal IDs: '.$inicio.' - '.$fin.' => '.implode(', ', $controlPersonalIds));
 
         if (empty($controlPersonalIds)) {
             return response()->json([

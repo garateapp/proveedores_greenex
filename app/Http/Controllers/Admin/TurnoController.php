@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CloneTurnosRequest;
 use App\Http\Requests\TurnoRequest;
+use App\Models\Contratista;
 use App\Models\Turno;
 use App\Models\Ubicacion;
 use Illuminate\Http\RedirectResponse;
@@ -43,6 +44,7 @@ class TurnoController extends Controller
                         'codigo' => $ubicacion->codigo,
                         'nombre_completo' => $ubicacion->nombre_completo,
                     ]),
+                'personal_por_contratista' => [],
             ]);
 
         $ubicaciones = Ubicacion::query()
@@ -63,6 +65,15 @@ class TurnoController extends Controller
         return Inertia::render('admin/turnos/index', [
             'turnos' => $turnos,
             'ubicaciones' => $ubicaciones,
+            'contratistas' => Contratista::query()
+                ->select(['id', 'razon_social'])
+                ->orderBy('razon_social')
+                ->get()
+                ->map(fn (Contratista $contratista): array => [
+                    'id' => $contratista->id,
+                    'nombre' => $contratista->razon_social,
+                ])
+                ->values(),
             'filters' => [
                 'fecha' => $selectedDate,
                 'fecha_anterior' => Carbon::parse($selectedDate)->subDay()->toDateString(),

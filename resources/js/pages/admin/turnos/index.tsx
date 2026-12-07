@@ -19,6 +19,13 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
     Table,
     TableBody,
     TableCell,
@@ -63,18 +70,33 @@ interface TurnoItem {
         codigo: string;
         nombre_completo: string;
     }>;
+    personal_por_contratista: Array<{
+        contratista_id: number | null;
+        cantidad: number;
+    }>;
+}
+
+interface ContratistaOption {
+    id: number;
+    nombre: string;
 }
 
 interface Props {
     turnos: TurnoItem[];
     ubicaciones: UbicacionOption[];
+    contratistas: ContratistaOption[];
     filters: {
         fecha: string;
         fecha_anterior: string;
     };
 }
 
-export default function TurnosIndex({ turnos, ubicaciones, filters }: Props) {
+export default function TurnosIndex({
+    turnos,
+    ubicaciones,
+    contratistas = [],
+    filters,
+}: Props) {
     const [fecha, setFecha] = useState(filters.fecha);
     const [showDialog, setShowDialog] = useState(false);
     const [editingTurno, setEditingTurno] = useState<TurnoItem | null>(null);
@@ -87,6 +109,10 @@ export default function TurnosIndex({ turnos, ubicaciones, filters }: Props) {
         descripcion: '',
         activo: true,
         ubicacion_ids: [] as number[],
+        personal_por_contratista: [] as Array<{
+            contratista_id: number | null;
+            cantidad: number;
+        }>,
     });
 
     const cloneForm = useForm({
@@ -112,6 +138,7 @@ export default function TurnosIndex({ turnos, ubicaciones, filters }: Props) {
             descripcion: '',
             activo: true,
             ubicacion_ids: ubicaciones.map((ubicacion) => ubicacion.id),
+            personal_por_contratista: [],
         });
         turnoForm.clearErrors();
         setShowDialog(true);
@@ -136,6 +163,7 @@ export default function TurnosIndex({ turnos, ubicaciones, filters }: Props) {
             descripcion: turno.descripcion ?? '',
             activo: turno.activo,
             ubicacion_ids: turno.ubicaciones.map((ubicacion) => ubicacion.id),
+            personal_por_contratista: turno.personal_por_contratista ?? [],
         });
         turnoForm.clearErrors();
         setShowDialog(true);
@@ -194,6 +222,31 @@ export default function TurnosIndex({ turnos, ubicaciones, filters }: Props) {
                 ? [...new Set([...currentIds, ubicacionId])]
                 : currentIds.filter((id) => id !== ubicacionId),
         );
+    };
+
+    const addPersonalContratista = () => {
+        const current = turnoForm.data.personal_por_contratista;
+        turnoForm.setData('personal_por_contratista', [
+            ...current,
+            { contratista_id: null, cantidad: 1 },
+        ]);
+    };
+
+    const updatePersonalContratista = (
+        index: number,
+        field: 'contratista_id' | 'cantidad',
+        value: number | null,
+    ) => {
+        const current = [...turnoForm.data.personal_por_contratista];
+        current[index][field] = value;
+        turnoForm.setData('personal_por_contratista', current);
+    };
+
+    const removePersonalContratista = (index: number) => {
+        const current = turnoForm.data.personal_por_contratista.filter(
+            (_, i) => i !== index,
+        );
+        turnoForm.setData('personal_por_contratista', current);
     };
 
     return (
@@ -422,7 +475,7 @@ export default function TurnosIndex({ turnos, ubicaciones, filters }: Props) {
             </div>
 
             <Dialog open={showDialog} onOpenChange={setShowDialog}>
-                <DialogContent className="max-w-3xl">
+                <DialogContent className="max-w-[1200px]">
                     <DialogHeader>
                         <DialogTitle>
                             {editingTurno ? 'Editar turno' : 'Nuevo turno'}
@@ -605,6 +658,130 @@ export default function TurnosIndex({ turnos, ubicaciones, filters }: Props) {
                                 </p>
                             )}
                         </div>
+
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <Label>Personal por Contratista</Label>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={addPersonalContratista}
+                                    >
+                                        <Plus className="mr-2 h-4 w-4" />
+                                        Agregar contratista
+                                    </Button>
+                                </div>
+                                <div className="grid gap-4">
+                                    {turnoForm.data.personal_por_contratista.map(
+                                        (item, index) => (
+                                            <div
+                                                key={index}
+                                                className="flex flex-col gap-3 rounded-md border p-4 hover:bg-muted"
+                                            >
+                                                <div className="flex items-end gap-2">
+                                                    <Select
+                                                        value={
+                                                            item.contratista_id
+                                                                ? String(
+                                                                    item.contratista_id,
+                                                                )
+                                                                : undefined
+                                                        }
+                                                        onValueChange={(value) =>
+                                                            updatePersonalContratista(
+                                                                index,
+                                                                'contratista_id',
+                                                                value === 'none'
+                                                                    ? null
+                                                                    : Number(value),
+                                                            )
+                                                        }
+                                                        className="flex-2"
+                                                    >
+                                                        <SelectTrigger>
+                                                            <SelectValue
+                                                                placeholder={
+                                                                    item.contratista_id
+                                                                        ? contratistas?.find(
+                                                                            (c) =>
+                                                                                c.id ===
+                                                                                item
+                                                                                    .contratista_id,
+                                                                        )?.nombre ??
+                                                                      'Seleccionar contratista'
+                                                                        : 'Seleccionar contratista'
+                                                                }
+                                                            />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value="none">
+                                                                Seleccionar contratista
+                                                            </SelectItem>
+                                                            {contratistas?.map(
+                                                                (contratista) => (
+                                                                    <SelectItem
+                                                                        key={
+                                                                            contratista.id
+                                                                        }
+                                                                        value={
+                                                                            contratista.id.toString()
+                                                                        }
+                                                                    >
+                                                                        {contratista.nombre}
+                                                                    </SelectItem>
+                                                                ),
+                                                            )}
+                                                        </SelectContent>
+                                                    </Select>
+                                                    <Input
+                                                        type="number"
+                                                        value={item.cantidad}
+                                                        onChange={(event) =>
+                                                            updatePersonalContratista(
+                                                                index,
+                                                                'cantidad',
+                                                                Math.max(
+                                                                    0,
+                                                                    Number(
+                                                                        event.target.value,
+                                                                    ) || 0,
+                                                                ),
+                                                            )
+                                                        }
+                                                        className="w-24"
+                                                        min="0"
+                                                        placeholder="0"
+                                                    />
+                                                </div>
+                                                <div className="flex gap-2">
+                                                    <Button
+                                                        size="icon"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            removePersonalContratista(
+                                                                index,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ),
+                                    )}
+                                    {turnoForm.data.personal_por_contratista.length ===
+                                    0 && (
+                                        <p className="text-sm text-muted-foreground text-center col-span-full">
+                                            Sin contratistas asignados
+                                        </p>
+                                    )}
+                                </div>
+                                {turnoForm.errors.personal_por_contratista && (
+                                    <p className="text-sm text-destructive">
+                                        {turnoForm.errors.personal_por_contratista}
+                                    </p>
+                                )}
+                            </div>
                     </div>
 
                     <DialogFooter>

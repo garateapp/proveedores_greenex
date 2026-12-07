@@ -14,6 +14,7 @@ use App\Http\Controllers\ContratistaDashboardController;
 use App\Http\Controllers\ContratistaRegistrationController;
 use App\Http\Controllers\CuadraturaAsistenciaController;
 use App\Http\Controllers\DocumentoTrabajadorFirmaController;
+use App\Http\Controllers\FiltroGarateController;
 use App\Http\Controllers\PackingSyncController;
 use App\Http\Controllers\TrabajadorDocumentacionController;
 use Illuminate\Support\Facades\Route;
@@ -178,6 +179,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Gestión de contratistas
         Route::resource('contratistas', \App\Http\Controllers\Admin\ContratistaManagementController::class);
+    });
+
+    // Filtro Garate — panel web
+    Route::prefix('filtro-garate')->name('filtro-garate.')->middleware('admin')->group(function () {
+        Route::get('/', [FiltroGarateController::class, 'dashboard'])->name('dashboard');
+        Route::get('escaneos', [FiltroGarateController::class, 'escaneos'])->name('escaneos');
+        Route::get('filtros', [FiltroGarateController::class, 'filtros'])->name('filtros');
+        Route::post('filtros', [FiltroGarateController::class, 'storeFiltro'])->name('filtros.store');
+        Route::put('filtros/{filtro}', [FiltroGarateController::class, 'updateFiltro'])->name('filtros.update');
+        Route::get('dispositivos', [FiltroGarateController::class, 'dispositivos'])->name('dispositivos');
+        Route::post('dispositivos', [FiltroGarateController::class, 'storeDispositivo'])->name('dispositivos.store');
+        Route::put('dispositivos/{dispositivo}', [FiltroGarateController::class, 'updateDispositivo'])->name('dispositivos.update');
     });
 });
 
