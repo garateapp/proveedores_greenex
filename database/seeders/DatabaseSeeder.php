@@ -15,6 +15,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             TipoDocumentoSeeder::class,
             ContratistaSeeder::class,
+            FilterSeeder::class,
+            AdminUserSeeder::class,
+            ScanSeeder::class,
         ]);
     }
 }

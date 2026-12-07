@@ -35,6 +35,9 @@ class TurnoRequest extends FormRequest
             'activo' => ['required', 'boolean'],
             'ubicacion_ids' => ['required', 'array', 'min:1'],
             'ubicacion_ids.*' => ['integer', 'exists:ubicaciones,id'],
+            'personal_por_contratista' => ['nullable', 'array'],
+            'personal_por_contratista.*.contratista_id' => ['nullable', 'integer', 'exists:contratistas,id'],
+            'personal_por_contratista.*.cantidad' => ['required_with:personal_por_contratista', 'integer', 'min:0'],
         ];
     }
 }

@@ -20,6 +20,7 @@ class Turno extends Model
         'hora_fin',
         'descripcion',
         'activo',
+        'personal_por_contratista',
     ];
 
     protected function casts(): array
@@ -28,6 +29,7 @@ class Turno extends Model
             'hora_inicio' => 'datetime:H:i:s',
             'hora_fin' => 'datetime:H:i:s',
             'activo' => 'boolean',
+            'personal_por_contratista' => 'array',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

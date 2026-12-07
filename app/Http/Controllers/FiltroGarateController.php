@@ -14,9 +14,10 @@ class FiltroGarateController extends Controller
 {
     public function dashboard(Request $request)
     {
-        $dia = $request->dia ?? now()->toDateString();
-        $diaStart = Carbon::parse($dia)->startOfDay();
-        $diaEnd = Carbon::parse($dia)->endOfDay();
+        $timezone = 'America/Santiago';
+        $dia = $request->dia ?? now($timezone)->toDateString();
+        $diaStart = Carbon::parse($dia, $timezone)->startOfDay();
+        $diaEnd = Carbon::parse($dia, $timezone)->endOfDay();
 
         $total = Scan::whereBetween('scanned_at', [$diaStart, $diaEnd])->count();
         $entradas = Scan::where('direction', 'entrada')
@@ -41,7 +42,9 @@ class FiltroGarateController extends Controller
                 'qr' => $s->qr_data,
                 'tipo' => $s->direction,
                 'filtroNombre' => $s->filter_name,
-                'fecha' => $s->scanned_at,
+                'fecha' => $s->scanned_at instanceof Carbon
+                    ? $s->scanned_at->setTimezone($timezone)->format('Y-m-d H:i:s')
+                    : Carbon::parse($s->scanned_at, $timezone)->format('Y-m-d H:i:s'),
                 'direccionLabel' => $s->direction === 'entrada' ? 'ENT' : 'SAL',
                 'direccionClass' => $s->direction === 'entrada' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800',
             ]);
@@ -58,9 +61,10 @@ class FiltroGarateController extends Controller
 
     public function escaneos(Request $request)
     {
+        $timezone = 'America/Santiago';
         $query = Scan::with('filter')
-            ->when($request->desde, fn ($q) => $q->where('scanned_at', '>=', $request->desde))
-            ->when($request->hasta, fn ($q) => $q->where('scanned_at', '<=', $request->hasta))
+            ->when($request->desde, fn ($q) => $q->where('scanned_at', '>=', Carbon::parse($request->desde, $timezone)))
+            ->when($request->hasta, fn ($q) => $q->where('scanned_at', '<=', Carbon::parse($request->hasta, $timezone)))
             ->when($request->filtro, fn ($q) => $q->where('filter_id', $request->filtro))
             ->when($request->tipo, fn ($q) => $q->where('direction', $request->tipo))
             ->when($request->search, fn ($q) => $q->where('qr_data', 'like', "%{$request->search}%"))
@@ -73,7 +77,9 @@ class FiltroGarateController extends Controller
                 'tipo' => $s->direction,
                 'filtro' => $s->filter_id,
                 'filtroNombre' => $s->filter_name,
-                'fecha' => $s->scanned_at,
+                'fecha' => $s->scanned_at instanceof Carbon
+                    ? $s->scanned_at->setTimezone($timezone)->format('Y-m-d H:i:s')
+                    : Carbon::parse($s->scanned_at, $timezone)->format('Y-m-d H:i:s'),
                 'direccionLabel' => $s->direction === 'entrada' ? 'ENT' : 'SAL',
                 'direccionClass' => $s->direction === 'entrada' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800',
             ]);

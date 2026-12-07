@@ -44,7 +44,7 @@ class TurnoController extends Controller
                         'codigo' => $ubicacion->codigo,
                         'nombre_completo' => $ubicacion->nombre_completo,
                     ]),
-                'personal_por_contratista' => [],
+                'personal_por_contratista' => $turno->personal_por_contratista,
             ]);
 
         $ubicaciones = Ubicacion::query()
@@ -85,10 +85,13 @@ class TurnoController extends Controller
     {
         $validated = $request->validated();
         $ubicacionIds = $validated['ubicacion_ids'];
+        $personalPorContratista = $validated['personal_por_contratista'] ?? [];
         unset($validated['ubicacion_ids']);
+        unset($validated['personal_por_contratista']);
 
         $turno = Turno::query()->create($validated);
         $turno->ubicaciones()->sync($ubicacionIds);
+        $turno->update(['personal_por_contratista' => $personalPorContratista]);
 
         return redirect()
             ->route('admin.turnos.index', ['fecha' => $turno->fecha?->toDateString()])
@@ -99,10 +102,13 @@ class TurnoController extends Controller
     {
         $validated = $request->validated();
         $ubicacionIds = $validated['ubicacion_ids'];
+        $personalPorContratista = $validated['personal_por_contratista'] ?? [];
         unset($validated['ubicacion_ids']);
+        unset($validated['personal_por_contratista']);
 
         $turno->update($validated);
         $turno->ubicaciones()->sync($ubicacionIds);
+        $turno->update(['personal_por_contratista' => $personalPorContratista]);
 
         return redirect()
             ->route('admin.turnos.index', ['fecha' => $turno->fecha?->toDateString()])

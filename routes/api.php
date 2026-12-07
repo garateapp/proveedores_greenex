@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\TicketConsultaController;
 use App\Http\Controllers\Api\TicketRedeemController;
 use App\Http\Controllers\Api\TicketScanController;
 use App\Http\Controllers\Api\TicketValidateController;
+use App\Http\Controllers\Api\TurnoApiController;
 use App\Http\Controllers\Api\UbicacionController;
 use Illuminate\Support\Facades\Route;
 
@@ -86,4 +87,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/filtros', function () {
         return \App\Models\Filter::active()->orderBy('position')->get(['id', 'name']);
     })->name('filtros');
+});
+
+// Turnos — validación de dotación (demonio GaratePass)
+// Autenticado con el token compartido GaratePass (Authorization: Bearer <token>).
+Route::prefix('v1')->middleware('garatepass')->group(function () {
+    Route::get('/turnos', [TurnoApiController::class, 'index'])->name('turnos.index');
+    Route::post('/turnos/validar-dotacion', [TurnoApiController::class, 'validarDotacion'])->name('turnos.validar-dotacion');
 });
