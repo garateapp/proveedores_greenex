@@ -15,7 +15,7 @@ class ScanResource extends JsonResource
             'tipo' => $this->direction,
             'filtro' => $this->filter_id,
             'filtroNombre' => $this->filter_name,
-            'fecha' => $this->scanned_at?->toISOString(),
+            'fecha' => $this->scanned_at?->setTimezone(config('app.timezone', 'America/Santiago'))->format('Y-m-d\TH:i:sP'),
         ];
     }
 }
