@@ -16,13 +16,18 @@ class ScanController extends Controller
         $data = $request->validated();
         $timezone = config('app.timezone', 'America/Santiago');
 
-        $fechaScan = Carbon::parse($data['fecha'], $timezone);
+        // Si el string ISO viene con 'Z' u offset, Carbon detecta su zona automáticamente.
+        // Si viene sin zona horaria, asumimos 'UTC' y luego convertimos a America/Santiago.
+        $fechaScan = Carbon::parse($data['fecha'], 'UTC')->setTimezone($timezone);
+
+        // Formateamos a 'Y-m-d H:i:s' para evitar que MySQL/Eloquent la reconvierta
+        $fechaFormateada = $fechaScan->format('Y-m-d H:i:s');
 
         $existing = Scan::where('qr_data', $data['qr'])
             ->where('filter_id', $data['filtro'])
             ->whereBetween('scanned_at', [
-                $fechaScan->copy()->subSeconds(2),
-                $fechaScan->copy()->addSeconds(2),
+                $fechaScan->copy()->subSeconds(2)->format('Y-m-d H:i:s'),
+                $fechaScan->copy()->addSeconds(2)->format('Y-m-d H:i:s'),
             ])
             ->first();
 
@@ -30,7 +35,7 @@ class ScanController extends Controller
             return response()->json([
                 'ok' => true,
                 'scan' => new ScanResource($existing),
-                'received_at' => now()->toISOString(),
+                'received_at' => now($timezone)->toISOString(),
             ], 200);
         }
 
@@ -39,7 +44,7 @@ class ScanController extends Controller
             'direction' => $data['tipo'],
             'filter_id' => $data['filtro'],
             'filter_name' => $data['filtroNombre'],
-            'scanned_at' => $fechaScan,
+            'scanned_at' => $fechaFormateada,
             'source_ip' => $request->ip(),
             'device_id' => $request->header('X-Device-Id'),
         ]);
@@ -47,7 +52,7 @@ class ScanController extends Controller
         return response()->json([
             'ok' => true,
             'scan' => new ScanResource($scan),
-            'received_at' => now()->toISOString(),
+            'received_at' => now($timezone)->toISOString(),
         ], 201);
     }
 
@@ -55,8 +60,8 @@ class ScanController extends Controller
     {
         $timezone = config('app.timezone', 'America/Santiago');
         $query = Scan::query()->with('filter')
-            ->when($request->desde, fn ($q) => $q->where('scanned_at', '>=', Carbon::parse($request->desde, $timezone)))
-            ->when($request->hasta, fn ($q) => $q->where('scanned_at', '<=', Carbon::parse($request->hasta, $timezone)))
+            ->when($request->desde, fn ($q) => $q->where('scanned_at', '>=', Carbon::parse($request->desde, $timezone)->format('Y-m-d H:i:s')))
+            ->when($request->hasta, fn ($q) => $q->where('scanned_at', '<=', Carbon::parse($request->hasta, $timezone)->format('Y-m-d H:i:s')))
             ->when($request->filtro, fn ($q) => $q->where('filter_id', $request->filtro))
             ->when($request->tipo, fn ($q) => $q->where('direction', $request->tipo))
             ->when($request->search, fn ($q) => $q->where('qr_data', 'like', "%{$request->search}%"))
@@ -68,7 +73,9 @@ class ScanController extends Controller
             'tipo' => $scan->direction,
             'filtro' => $scan->filter_id,
             'filtroNombre' => $scan->filter_name,
-            'fecha' => $scan->scanned_at?->setTimezone($timezone)->format('Y-m-d\TH:i:sP'),
+            'fecha' => $scan->scanned_at
+                ? Carbon::parse($scan->getRawOriginal('scanned_at'), $timezone)->format('Y-m-d\TH:i:sP')
+                : null,
         ]);
 
         return response()->json($scans);
@@ -86,44 +93,19 @@ class ScanController extends Controller
         if ($request->dia) {
             $dia = Carbon::parse($request->dia, $timezone)->startOfDay();
             $query->whereBetween('scanned_at', [
-                $dia,
-                $dia->copy()->endOfDay(),
+                $dia->format('Y-m-d H:i:s'),
+                $dia->copy()->endOfDay()->format('Y-m-d H:i:s'),
             ]);
         }
 
-        $entradas = $query->where('direction', 'entrada')->count();
-        $salidas = $query->where('direction', 'salida')->count();
+        // Usamos clone para no mutar el $query base entre entrada y salida
+        $entradas = (clone $query)->where('direction', 'entrada')->count();
+        $salidas = (clone $query)->where('direction', 'salida')->count();
 
         return response()->json([
             'entradas' => $entradas,
             'salidas' => $salidas,
             'pendientes_conteo_no_aplica' => 0,
         ]);
-    }
-
-    public function estado(Request $request)
-    {
-        $timezone = config('app.timezone', 'America/Santiago');
-        $latestScans = Scan::select('qr_data', 'direction', 'scanned_at')
-            ->selectRaw('MAX(scanned_at) as latest_scanned_at, COUNT(*) as total_escaneos')
-            ->groupBy('qr_data', 'direction', 'scanned_at')
-            ->latest('scanned_at')
-            ->get();
-
-        $porQr = [];
-
-        foreach ($latestScans as $scan) {
-            if (! isset($porQr[$scan->qr_data]) || $scan->scanned_at > $porQr[$scan->qr_data]['ultimo_en']) {
-                $porQr[$scan->qr_data] = [
-                    'qr' => $scan->qr_data,
-                    'dentro' => $scan->direction === 'entrada',
-                    'ultimo_movimiento' => $scan->direction,
-                    'ultimo_en' => $scan->scanned_at?->setTimezone($timezone)->format('Y-m-d\TH:i:sP'),
-                    'total_escaneos' => $scan->total_escaneos,
-                ];
-            }
-        }
-
-        return response()->json(array_values($porQr));
     }
 }
