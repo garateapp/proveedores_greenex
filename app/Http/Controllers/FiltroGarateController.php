@@ -139,12 +139,15 @@ class FiltroGarateController extends Controller
             'device_name' => ['required', 'string', 'max:100'],
         ]);
 
-        DeviceToken::create([
+        $token = DeviceToken::create([
             'token' => bin2hex(random_bytes(32)),
             'device_name' => $validated['device_name'],
         ]);
 
-        return redirect()->route('filtro-garate.dispositivos');
+        return Inertia::render('FiltroGarate/Dispositivos', [
+            'tokens' => DeviceToken::orderBy('created_at', 'desc')->get(),
+            'newToken' => $token->token,
+        ]);
     }
 
     public function updateDispositivo(Request $request, DeviceToken $dispositivo)

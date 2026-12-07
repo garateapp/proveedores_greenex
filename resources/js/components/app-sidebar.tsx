@@ -26,6 +26,7 @@ import {
     LayoutGrid,
     MapPin,
     QrCode,
+    Save,
     Settings,
     TicketCheck,
     FileBarChart,
@@ -120,6 +121,16 @@ export function AppSidebar() {
                   title: 'Auditoría',
                   href: '/admin/audit-logs',
                   icon: ClipboardList,
+              },
+              {
+                  title: 'Filtro Garate',
+                  href: '/filtro-garate',
+                  icon: QrCode,
+              },
+              {
+                  title: 'Dispositivos',
+                  href: '/filtro-garate/dispositivos',
+                  icon: Save,
               },
           ]
         : [];

@@ -1,6 +1,7 @@
 import {
     Card,
     CardContent,
+    CardDescription,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
@@ -36,15 +37,16 @@ interface Props {
         device_name: string;
         last_used_at: string | null;
     }>;
+    newToken?: string | null;
 }
 
 interface TokenFormData {
     device_name: string;
 }
 
-export default function FiltroGarateDispositivos({ tokens }: Props) {
+export default function FiltroGarateDispositivos({ tokens, newToken = null }: Props) {
     const [showDialog, setShowDialog] = useState(false);
-    const [showingToken, setShowingToken] = useState<string | null>(null);
+    const [showingToken, setShowingToken] = useState<string | null>(newToken ?? null);
     const [editingId, setEditingId] = useState<number | null>(null);
 
     const form = useForm<TokenFormData>({
