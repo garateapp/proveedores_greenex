@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ActivityLogController;
+use App\Http\Controllers\Api\SalidaPlantaController;
 use App\Http\Controllers\Api\AsistenciaQrController;
 use App\Http\Controllers\Api\AsistenciaSinMarcaController;
 use App\Http\Controllers\Api\ControlAccessLogIngestController;
@@ -43,6 +44,9 @@ Route::prefix('v1')->group(function () {
     // Trabajadores con control de acceso pero sin marcación en app (turno actual)
     Route::get('/asistencias/sin-marca', [AsistenciaSinMarcaController::class, '__invoke'])
         ->middleware('garatepass');
+
+    // Salida de planta (marca hora de salida; mínimo 6 horas entre marcas)
+    Route::post('/salida-planta', [SalidaPlantaController::class, 'store']);
 
     // Movimientos de tarjeta QR (entrada/salida de la línea para baño, café, etc.)
     Route::post('/tarjeta-qr/movimientos', [TarjetaQrMovimientoController::class, 'store']);
@@ -95,3 +99,5 @@ Route::prefix('v1')->middleware('garatepass')->group(function () {
     Route::get('/turnos', [TurnoApiController::class, 'index'])->name('turnos.index');
     Route::post('/turnos/validar-dotacion', [TurnoApiController::class, 'validarDotacion'])->name('turnos.validar-dotacion');
 });
+
+
