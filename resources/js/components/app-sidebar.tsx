@@ -211,6 +211,11 @@ export function AppSidebar() {
                             href: '/herramientas/cuadratura-asistencia',
                             icon: Wrench,
                         },
+                        {
+                            title: 'Reporte Filtro Garate',
+                            href: '/herramientas/reporte-filtro-garate',
+                            icon: FileBarChart,
+                        },
                     ]
                   : []),
           ];
@@ -279,3 +284,4 @@ export function AppSidebar() {
         </Sidebar>
     );
 }
+

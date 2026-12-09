@@ -15,6 +15,7 @@ use App\Http\Controllers\ContratistaRegistrationController;
 use App\Http\Controllers\CuadraturaAsistenciaController;
 use App\Http\Controllers\DocumentoTrabajadorFirmaController;
 use App\Http\Controllers\FiltroGarateController;
+use App\Http\Controllers\FiltroGarateReporteController;
 use App\Http\Controllers\PackingSyncController;
 use App\Http\Controllers\TrabajadorDocumentacionController;
 use Illuminate\Support\Facades\Route;
@@ -108,6 +109,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Herramientas
     Route::get('herramientas/cuadratura-asistencia', [CuadraturaAsistenciaController::class, 'index'])->name('herramientas.cuadratura-asistencia.index');
     Route::post('herramientas/cuadratura-asistencia', [CuadraturaAsistenciaController::class, 'extract'])->name('herramientas.cuadratura-asistencia.extract');
+    Route::get('herramientas/reporte-filtro-garate', [FiltroGarateReporteController::class, 'index'])->name('herramientas.reporte-filtro-garate.index');
 
     // Centro de Ayuda
     Route::get('ayuda', [\App\Http\Controllers\HelpDocumentController::class, 'index'])->name('ayuda.index');
@@ -195,3 +197,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
+
