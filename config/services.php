@@ -45,4 +45,8 @@ return [
         'verify_ssl' => (bool) env('GREENEXNET_VERIFY_SSL', true),
     ],
 
+    'salida_planta' => [
+        'umbral_minutos' => (int) env('SALIDA_PLANTA_UMBRAL_MINUTOS', 15),
+    ],
+
 ];

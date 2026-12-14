@@ -216,6 +216,11 @@ export function AppSidebar() {
                             href: '/herramientas/reporte-filtro-garate',
                             icon: FileBarChart,
                         },
+                        {
+                            title: 'Reporte salida planta',
+                            href: '/herramientas/reporte-salida-planta',
+                            icon: FileBarChart,
+                        },
                     ]
                   : []),
           ];
