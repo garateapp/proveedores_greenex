@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Select,
     SelectContent,
@@ -18,7 +19,7 @@ interface User {
     id: number;
     name: string;
     email: string;
-    role: string;
+    role_ids: string[];
     contratista_id: number | null;
 }
 
@@ -38,11 +39,20 @@ interface Props {
     roles: Role[];
 }
 
+interface FormData {
+    name: string;
+    email: string;
+    role_ids: string[];
+    contratista_id: string;
+    password: string;
+    password_confirmation: string;
+}
+
 export default function EditUser({ user, contratistas, roles }: Props) {
-    const { data, setData, patch, processing, errors } = useForm({
+    const { data, setData, patch, processing, errors } = useForm<FormData>({
         name: user.name,
         email: user.email,
-        role: user.role,
+        role_ids: Array.isArray(user.role_ids) ? user.role_ids : [],
         contratista_id: user.contratista_id?.toString() || '',
         password: '',
         password_confirmation: '',
@@ -53,7 +63,16 @@ export default function EditUser({ user, contratistas, roles }: Props) {
         patch(`/admin/users/${user.id}`);
     };
 
-    const requiresContratista = data.role !== 'admin';
+    const toggleRole = (roleId: string) => {
+        const current = Array.isArray(data.role_ids) ? data.role_ids : [];
+        setData('role_ids', current.includes(roleId) ? current.filter((id) => id !== roleId) : [...current, roleId]);
+    };
+
+    const isRoleSelected = (roleId: string) => Array.isArray(data.role_ids) && data.role_ids.includes(roleId);
+
+    const requiresContratista =
+        Array.isArray(data.role_ids) &&
+        data.role_ids.some((r) => r === 'contratista' || r === 'supervisor');
 
     return (
         <>
@@ -68,9 +87,12 @@ export default function EditUser({ user, contratistas, roles }: Props) {
                         </Button>
                     </Link>
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Editar Usuario</h1>
+                        <h1 className="text-3xl font-bold tracking-tight">
+                            Editar Usuario
+                        </h1>
                         <p className="text-muted-foreground">
-                            Modifique los datos del usuario
+                            Modifique los datos del usuario. Deje la contraseña vacía si no desea
+                            cambiarla.
                         </p>
                     </div>
                 </div>
@@ -127,9 +149,7 @@ export default function EditUser({ user, contratistas, roles }: Props) {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <Label htmlFor="password_confirmation">
-                                        Confirmar Contraseña
-                                    </Label>
+                                    <Label htmlFor="password_confirmation">Confirmar Contraseña</Label>
                                     <Input
                                         id="password_confirmation"
                                         type="password"
@@ -138,33 +158,31 @@ export default function EditUser({ user, contratistas, roles }: Props) {
                                             setData('password_confirmation', e.target.value)
                                         }
                                     />
+                                    {errors.password_confirmation && (
+                                        <p className="text-sm text-destructive">{errors.password_confirmation}</p>
+                                    )}
                                 </div>
 
-                                <div className="space-y-2">
-                                    <Label htmlFor="role">Rol</Label>
-                                    <Select
-                                        value={data.role}
-                                        onValueChange={(value) => {
-                                            setData('role', value);
-                                            if (value === 'admin') {
-                                                setData('contratista_id', '');
-                                            }
-                                        }}
-                                        required
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Seleccione un rol" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {roles.map((role) => (
-                                                <SelectItem key={role.value} value={role.value}>
-                                                    {role.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    {errors.role && (
-                                        <p className="text-sm text-destructive">{errors.role}</p>
+                                <div className="space-y-2 md:col-span-2">
+                                    <Label htmlFor="roles">Roles (seleccione uno o más)</Label>
+                                    <div className="grid gap-2 md:grid-cols-3">
+                                        {roles.map((role) => (
+                                            <label
+                                                key={role.value}
+                                                className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-muted select-none"
+                                            >
+                                                <Checkbox
+                                                    checked={isRoleSelected(role.value)}
+                                                    onCheckedChange={(checked) =>
+                                                        toggleRole(role.value)
+                                                    }
+                                                />
+                                                <span className="text-sm">{role.label}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    {errors.role_ids && (
+                                        <p className="text-sm text-destructive">{errors.role_ids}</p>
                                     )}
                                 </div>
 

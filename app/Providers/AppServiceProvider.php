@@ -30,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(TipoDocumento::class, TipoDocumentoPolicy::class);
 
+        Gate::define('configurarParametros', fn ($user) => $user?->puedeConfigurarParametros() ?? false);
+
         $this->registerAuditableObservers();
     }
 

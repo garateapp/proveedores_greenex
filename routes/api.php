@@ -1,10 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\ActivityLogController;
-use App\Http\Controllers\Api\SalidaPlantaController;
 use App\Http\Controllers\Api\AsistenciaQrController;
 use App\Http\Controllers\Api\AsistenciaSinMarcaController;
+use App\Http\Controllers\Api\BukAsistenciaController;
 use App\Http\Controllers\Api\ControlAccessLogIngestController;
+use App\Http\Controllers\Api\SalidaPlantaController;
 use App\Http\Controllers\Api\ScanController;
 use App\Http\Controllers\Api\TarjetaQrMovimientoController;
 use App\Http\Controllers\Api\TicketBatchController;
@@ -100,4 +101,11 @@ Route::prefix('v1')->middleware('garatepass')->group(function () {
     Route::post('/turnos/validar-dotacion', [TurnoApiController::class, 'validarDotacion'])->name('turnos.validar-dotacion');
 });
 
-
+// Buk Asistencia - consumo de endpoints externos (token de empresa)
+Route::prefix('v1')->name('api.v1.buk.')->middleware('api.token')->group(function () {
+    Route::get('/buk/asistencia-empresa', [BukAsistenciaController::class, 'asistenciaEmpresa'])->name('asistencia-empresa');
+    Route::get('/buk/obtener-registro-asistencia', [BukAsistenciaController::class, 'obtenerRegistroAsistencia'])->name('obtener-registro-asistencia');
+    Route::post('/buk/inyectar-registro-asistencia', [BukAsistenciaController::class, 'inyectarRegistroAsistencia'])->name('inyectar-registro-asistencia');
+    Route::get('/buk/obtener-inasistencias', [BukAsistenciaController::class, 'obtenerInasistencias'])->name('obtener-inasistencias');
+    Route::post('/buk/clockings', [BukAsistenciaController::class, 'clockings'])->name('clockings');
+});

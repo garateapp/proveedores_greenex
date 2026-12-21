@@ -6,6 +6,7 @@ namespace App\Models;
 use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -75,20 +76,35 @@ class User extends Authenticatable
     }
 
     /**
-     * Check if the user is an administrator of the casino, the only role
-     * authorized to emit lots of lunch tickets.
+     * Get the roles assigned to this user.
      */
-    public function puedeEmitirLoteVales(): bool
+    public function roles(): BelongsToMany
     {
-        return $this->role === UserRole::Admin;
+        return $this->belongsToMany(Role::class, 'role_user');
     }
 
     /**
-     * Check if user is an admin.
+     * Check if the user has a specific role by slug.
+     */
+    public function hasRole(string $slug): bool
+    {
+        return $this->roles->contains('slug', $slug);
+    }
+
+    /**
+     * Check if the user has any of the given roles.
+     */
+    public function hasAnyRole(array $slugs): bool
+    {
+        return $this->roles->contains(fn ($role) => in_array($role->slug, $slugs));
+    }
+
+    /**
+     * Check if the user is an administrator.
      */
     public function isAdmin(): bool
     {
-        return $this->role === UserRole::Admin;
+        return $this->role === UserRole::Admin || $this->hasRole('admin');
     }
 
     /**
@@ -96,7 +112,7 @@ class User extends Authenticatable
      */
     public function isContratista(): bool
     {
-        return $this->role === UserRole::Contratista;
+        return $this->role === UserRole::Contratista || $this->hasRole('contratista');
     }
 
     /**
@@ -104,7 +120,15 @@ class User extends Authenticatable
      */
     public function isSupervisor(): bool
     {
-        return $this->role === UserRole::Supervisor;
+        return $this->role === UserRole::Supervisor || $this->hasRole('supervisor');
+    }
+
+    /**
+     * Check if user can configure system parameters.
+     */
+    public function puedeConfigurarParametros(): bool
+    {
+        return $this->hasRole('configurador') || $this->isAdmin();
     }
 
     /**
@@ -112,7 +136,7 @@ class User extends Authenticatable
      */
     public function canManageContratistas(): bool
     {
-        return $this->role->canManageContratistas();
+        return $this->role->canManageContratistas() || $this->hasRole('admin');
     }
 
     /**
@@ -120,7 +144,7 @@ class User extends Authenticatable
      */
     public function canManageWorkers(): bool
     {
-        return $this->role->canManageWorkers();
+        return $this->role->canManageWorkers() || $this->hasAnyRole(['admin', 'contratista', 'supervisor']);
     }
 
     /**
@@ -128,7 +152,7 @@ class User extends Authenticatable
      */
     public function canViewAllData(): bool
     {
-        return $this->role->canViewAllData();
+        return $this->role->canViewAllData() || $this->hasRole('admin');
     }
 
     /**

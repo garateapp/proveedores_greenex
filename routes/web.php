@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\ConfiguracionParametroController;
+use App\Http\Controllers\Admin\CostoManoObraReportController;
 use App\Http\Controllers\Admin\PackingAttendanceReportController;
 use App\Http\Controllers\Admin\PackingMarcacionController;
 use App\Http\Controllers\Admin\PackingMarcacionesReportController;
@@ -172,6 +174,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Gestión de usuarios
         Route::resource('users', \App\Http\Controllers\Admin\UserManagementController::class);
+
+        // Configuración de parámetros (items de gasto)
+        Route::resource('configuracion-parametros', ConfiguracionParametroController::class)
+            ->except(['show'])
+            ->middleware('can:configurarParametros');
+
+        // Reporte de costo de mano de obra
+        Route::get('reportes/costo-mano-obra', [CostoManoObraReportController::class, 'index'])
+            ->name('reportes.costo-mano-obra.index')
+            ->middleware('can:configurarParametros');
+        Route::get('reportes/costo-mano-obra/export', [CostoManoObraReportController::class, 'export'])
+            ->name('reportes.costo-mano-obra.export')
+            ->middleware('can:configurarParametros');
 
         // Traspaso masivo de trabajadores entre contratistas (antes del resource para evitar conflicto)
         Route::prefix('contratistas')->name('contratistas.')->group(function () {

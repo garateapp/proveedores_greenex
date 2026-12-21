@@ -26,8 +26,7 @@ interface User {
     id: number;
     name: string;
     email: string;
-    role: string;
-    role_label: string;
+    roles: { value: string; label: string }[];
     contratista: { id: number; razon_social: string } | null;
     email_verified_at: string | null;
     created_at: string;
@@ -72,14 +71,16 @@ export default function UsersIndex({ users, filters, roles }: Props) {
         }
     };
 
-    const getRoleBadgeVariant = (role: string) => {
-        switch (role) {
+    const getRoleBadgeVariant = (slug: string) => {
+        switch (slug) {
             case 'admin':
                 return 'destructive';
             case 'contratista':
                 return 'default';
             case 'supervisor':
                 return 'secondary';
+            case 'configurador':
+                return 'outline';
             default:
                 return 'outline';
         }
@@ -150,7 +151,7 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                                 <TableRow>
                                     <TableHead>Nombre</TableHead>
                                     <TableHead>Email</TableHead>
-                                    <TableHead>Rol</TableHead>
+                                    <TableHead>Roles</TableHead>
                                     <TableHead>Contratista</TableHead>
                                     <TableHead>Creado</TableHead>
                                     <TableHead className="text-right">Acciones</TableHead>
@@ -171,9 +172,19 @@ export default function UsersIndex({ users, filters, roles }: Props) {
                                             </TableCell>
                                             <TableCell>{user.email}</TableCell>
                                             <TableCell>
-                                                <Badge variant={getRoleBadgeVariant(user.role)}>
-                                                    {user.role_label}
-                                                </Badge>
+                                                <div className="flex flex-wrap gap-1">
+                                                    {user.roles.map((role) => (
+                                                        <Badge
+                                                            key={role.value}
+                                                            variant={getRoleBadgeVariant(role.value)}
+                                                        >
+                                                            {role.label}
+                                                        </Badge>
+                                                    ))}
+                                                    {user.roles.length === 0 && (
+                                                        <span className="text-xs text-muted-foreground">Sin roles</span>
+                                                    )}
+                                                </div>
                                             </TableCell>
                                             <TableCell>
                                                 {user.contratista?.razon_social || '-'}

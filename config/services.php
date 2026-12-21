@@ -49,4 +49,12 @@ return [
         'umbral_minutos' => (int) env('SALIDA_PLANTA_UMBRAL_MINUTOS', 15),
     ],
 
+    'buk_asistencia' => [
+        'base_url' => env('BUK_ASISTENCIA_BASE_URL', 'https://demo.buk.cl/api/v1/chile'),
+        'token' => env('BUK_ASISTENCIA_TOKEN'),
+        'timeout' => (int) env('BUK_ASISTENCIA_TIMEOUT', 30),
+        'connect_timeout' => (int) env('BUK_ASISTENCIA_CONNECT_TIMEOUT', 5),
+        'verify_ssl' => (bool) env('BUK_ASISTENCIA_VERIFY_SSL', true),
+    ],
+
 ];

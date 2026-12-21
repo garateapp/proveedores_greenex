@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Contratista;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,16 +16,13 @@ use Inertia\Response;
 
 class UserManagementController extends Controller
 {
-    /**
-     * Display a listing of users.
-     */
     public function index(Request $request): Response
     {
         $search = $request->input('search');
         $roleFilter = $request->input('role');
 
         $users = User::query()
-            ->with('contratista:id,razon_social')
+            ->with(['contratista:id,razon_social', 'roles'])
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -33,7 +30,9 @@ class UserManagementController extends Controller
                 });
             })
             ->when($roleFilter, function ($query, $role) {
-                $query->where('role', $role);
+                $query->whereHas('roles', function ($q) use ($role) {
+                    $q->where('slug', $role);
+                });
             })
             ->orderBy('created_at', 'desc')
             ->paginate(15)
@@ -44,8 +43,10 @@ class UserManagementController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $user->role->value,
-                'role_label' => $user->role->label(),
+                'roles' => $user->roles->map(fn ($role) => [
+                    'value' => $role->slug,
+                    'label' => $role->name,
+                ])->values(),
                 'contratista' => $user->contratista ? [
                     'id' => $user->contratista->id,
                     'razon_social' => $user->contratista->razon_social,
@@ -57,16 +58,16 @@ class UserManagementController extends Controller
                 'search' => $search,
                 'role' => $roleFilter,
             ],
-            'roles' => collect(UserRole::cases())->map(fn ($role) => [
-                'value' => $role->value,
-                'label' => $role->label(),
-            ]),
+            'roles' => Role::active()
+                ->orderBy('name')
+                ->get()
+                ->map(fn ($role) => [
+                    'value' => $role->slug,
+                    'label' => $role->name,
+                ]),
         ]);
     }
 
-    /**
-     * Show the form for creating a new user.
-     */
     public function create(): Response
     {
         $contratistas = Contratista::where('estado', 'activo')
@@ -77,10 +78,13 @@ class UserManagementController extends Controller
                 'label' => $c->razon_social,
             ]);
 
-        $roles = collect(UserRole::cases())->map(fn ($role) => [
-            'value' => $role->value,
-            'label' => $role->label(),
-        ]);
+        $roles = Role::active()
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($role) => [
+                'value' => $role->slug,
+                'label' => $role->name,
+            ]);
 
         return Inertia::render('admin/users/create', [
             'contratistas' => $contratistas,
@@ -88,38 +92,36 @@ class UserManagementController extends Controller
         ]);
     }
 
-    /**
-     * Store a newly created user.
-     */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Password::defaults()],
-            'role' => ['required', Rule::enum(UserRole::class)],
+            'role_ids' => ['required', 'array', 'min:1'],
+            'role_ids.*' => ['string', Rule::in(Role::active()->pluck('slug')->toArray())],
             'contratista_id' => [
                 'nullable',
-                Rule::requiredIf(fn () => $request->input('role') !== UserRole::Admin->value),
                 'exists:contratistas,id',
             ],
         ]);
 
-        User::create([
+        $roleIds = Role::whereIn('slug', $validated['role_ids'])->pluck('id');
+
+        $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
-            'role' => UserRole::from($validated['role']),
+            'role' => $validated['role_ids'][0],
             'contratista_id' => $validated['contratista_id'] ?? null,
         ]);
+
+        $user->roles()->sync($roleIds);
 
         return redirect()->route('admin.users.index')
             ->with('success', 'Usuario creado exitosamente.');
     }
 
-    /**
-     * Show the form for editing a user.
-     */
     public function edit(User $user): Response
     {
         $contratistas = Contratista::where('estado', 'activo')
@@ -130,17 +132,20 @@ class UserManagementController extends Controller
                 'label' => $c->razon_social,
             ]);
 
-        $roles = collect(UserRole::cases())->map(fn ($role) => [
-            'value' => $role->value,
-            'label' => $role->label(),
-        ]);
+        $roles = Role::active()
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($role) => [
+                'value' => $role->slug,
+                'label' => $role->name,
+            ]);
 
         return Inertia::render('admin/users/edit', [
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $user->role->value,
+                'role_ids' => $user->roles->pluck('id')->map(fn ($id) => (string) $id),
                 'contratista_id' => $user->contratista_id,
             ],
             'contratistas' => $contratistas,
@@ -148,27 +153,26 @@ class UserManagementController extends Controller
         ]);
     }
 
-    /**
-     * Update the specified user.
-     */
     public function update(Request $request, User $user): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
-            'role' => ['required', Rule::enum(UserRole::class)],
+            'role_ids' => ['required', 'array', 'min:1'],
+            'role_ids.*' => ['string', Rule::in(Role::active()->pluck('slug')->toArray())],
             'contratista_id' => [
                 'nullable',
-                Rule::requiredIf(fn () => $request->input('role') !== UserRole::Admin->value),
                 'exists:contratistas,id',
             ],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ]);
 
+        $roleIds = Role::whereIn('slug', $validated['role_ids'])->pluck('id');
+
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'role' => UserRole::from($validated['role']),
+            'role' => $validated['role_ids'][0],
             'contratista_id' => $validated['contratista_id'] ?? null,
         ];
 
@@ -177,17 +181,14 @@ class UserManagementController extends Controller
         }
 
         $user->update($data);
+        $user->roles()->sync($roleIds);
 
         return redirect()->route('admin.users.index')
             ->with('success', 'Usuario actualizado exitosamente.');
     }
 
-    /**
-     * Remove the specified user.
-     */
     public function destroy(User $user): RedirectResponse
     {
-        // Prevent deleting own account
         if ($user->id === auth()->id()) {
             return back()->with('error', 'No puede eliminar su propia cuenta.');
         }

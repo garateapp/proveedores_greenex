@@ -88,6 +88,16 @@ export function AppSidebar() {
                   icon: Users,
               },
               {
+                  title: 'Configuración de Parámetros',
+                  href: '/admin/configuracion-parametros',
+                  icon: Settings,
+              },
+              {
+                  title: 'Reporte Costo Mano de Obra',
+                  href: '/admin/reportes/costo-mano-obra',
+                  icon: FileBarChart,
+              },
+              {
                   title: 'Ubicaciones',
                   href: '/admin/ubicaciones',
                   icon: MapPin,
