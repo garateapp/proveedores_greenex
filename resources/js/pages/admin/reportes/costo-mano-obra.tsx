@@ -29,7 +29,9 @@ interface DetalleItem {
     documento: string;
     contratista: string;
     contratista_id: number | null;
+    ubicacion_id: number | null;
     turno: string | null;
+    tipo_turno: string | null;
     horas: number;
     valor_hora: number;
     costo_hora: number;
@@ -419,7 +421,9 @@ export default function CostoManoObraReport({
                                     <TableHead>Trabajador</TableHead>
                                     <TableHead>Documento</TableHead>
                                     <TableHead>Contratista</TableHead>
+                                    <TableHead>Ubicación</TableHead>
                                     <TableHead>Turno</TableHead>
+                                    <TableHead>Tipo Turno</TableHead>
                                     <TableHead className="text-right">Horas</TableHead>
                                     <TableHead className="text-right">Valor Hora</TableHead>
                                     <TableHead className="text-right">Costo Hora</TableHead>
@@ -430,7 +434,7 @@ export default function CostoManoObraReport({
                             <TableBody>
                                 {detalle.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={10} className="text-center py-8">
+                                        <TableCell colSpan={12} className="text-center py-8">
                                             No hay registros con los filtros seleccionados.
                                         </TableCell>
                                     </TableRow>
@@ -443,8 +447,24 @@ export default function CostoManoObraReport({
                                             <TableCell>{d.trabajador}</TableCell>
                                             <TableCell>{d.documento}</TableCell>
                                             <TableCell>{d.contratista}</TableCell>
+                                            <TableCell className="text-sm">
+                                                {d.ubicacion_id ?? '-'}
+                                            </TableCell>
+                                            <TableCell>{d.turno ?? '-'}</TableCell>
                                             <TableCell>
-                                                {d.turno ?? '-'}
+                                                <Badge
+                                                    variant={
+                                                        d.tipo_turno ===
+                                                        'nocturno'
+                                                            ? 'destructive'
+                                                            : 'default'
+                                                    }
+                                                >
+                                                    {d.tipo_turno ===
+                                                    'nocturno'
+                                                        ? 'Nocturno'
+                                                        : 'Diurno'}
+                                                </Badge>
                                             </TableCell>
                                             <TableCell className="text-right">
                                                 {d.horas.toLocaleString('es-CL', {

@@ -31,6 +31,7 @@ class TurnoRequest extends FormRequest
             ],
             'hora_inicio' => ['required', 'date_format:H:i'],
             'hora_fin' => ['required', 'date_format:H:i'],
+            'tipo_turno' => ['required', 'string', 'in:diurno,nocturno'],
             'descripcion' => ['nullable', 'string', 'max:1000'],
             'activo' => ['required', 'boolean'],
             'ubicacion_ids' => ['required', 'array', 'min:1'],

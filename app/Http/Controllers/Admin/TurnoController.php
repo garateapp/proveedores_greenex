@@ -34,6 +34,7 @@ class TurnoController extends Controller
                 'hora_inicio' => $turno->hora_inicio?->format('H:i'),
                 'hora_fin' => $turno->hora_fin?->format('H:i'),
                 'descripcion' => $turno->descripcion,
+                'tipo_turno' => $turno->tipo_turno,
                 'activo' => $turno->activo,
                 'ubicaciones' => $turno->ubicaciones
                     ->sortBy('nombre')
@@ -157,6 +158,7 @@ class TurnoController extends Controller
                 $targetTurno->fill([
                     'hora_inicio' => $sourceTurno->hora_inicio?->format('H:i:s'),
                     'hora_fin' => $sourceTurno->hora_fin?->format('H:i:s'),
+                    'tipo_turno' => $sourceTurno->tipo_turno,
                     'descripcion' => $sourceTurno->descripcion,
                     'activo' => $sourceTurno->activo,
                 ]);

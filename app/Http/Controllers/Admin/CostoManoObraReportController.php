@@ -23,9 +23,6 @@ class CostoManoObraReportController extends Controller
         $contratistaIds = $request->contratistaIds();
         $periodo = $request->input('periodo', 'diario');
 
-        $valorHora = ConfiguracionParametro::valor('valor_hora_contratista');
-        $valorTicketAlmuerzo = ConfiguracionParametro::valor('valor_ticket_almuerzo');
-
         $query = MarcacionPacking::query()
             ->with(['trabajador.contratista'])
             ->whereDate('marcado_en', '>=', $dateFrom->toDateString())
@@ -83,6 +80,8 @@ class CostoManoObraReportController extends Controller
 
             $contratista = $trabajador->contratista;
             $fecha = $primera->marcado_en->toDateString();
+            $ubicacionId = $primera->ubicacion_id;
+            $contratistaId = $contratista?->id;
 
             if (! isset($trabajadoresVistos[$trabajador->id])) {
                 $trabajadoresVistos[$trabajador->id] = true;
@@ -92,10 +91,12 @@ class CostoManoObraReportController extends Controller
             $turnosDelDia = $turnosByDate[$fecha] ?? collect();
             $horasTurno = 0.0;
             $turnoNombre = null;
+            $turnoTipo = null;
 
             if ($turnosDelDia->isNotEmpty()) {
                 $turno = $turnosDelDia->first();
                 $turnoNombre = $turno->nombre;
+                $turnoTipo = $turno->tipo_turno;
                 $inicio = $turno->hora_inicio;
                 $fin = $turno->hora_fin;
                 $horasTurno = $inicio->diffInMinutes($fin) / 60;
@@ -104,6 +105,21 @@ class CostoManoObraReportController extends Controller
                 $ultimaHora = $marcacionesDelDia->max('marcado_en');
                 $horasTurno = $primeraHora->diffInMinutes($ultimaHora) / 60;
             }
+
+            $valorHora = ConfiguracionParametro::valorEnFecha(
+                'valor_hora_contratista',
+                $fecha,
+                $contratistaId,
+                $ubicacionId,
+                $turnoTipo
+            );
+            $valorTicketAlmuerzo = ConfiguracionParametro::valorEnFecha(
+                'valor_ticket_almuerzo',
+                $fecha,
+                $contratistaId,
+                $ubicacionId,
+                $turnoTipo
+            );
 
             $tieneAlmuerzo = in_array($trabajador->id, $valesByDate[$fecha] ?? []);
             $costoAlmuerzo = $tieneAlmuerzo ? $valorTicketAlmuerzo : 0.0;
@@ -117,12 +133,14 @@ class CostoManoObraReportController extends Controller
                 'documento' => $trabajador->documento,
                 'contratista' => $contratista?->razon_social ?? '-',
                 'contratista_id' => $contratista?->id,
+                'ubicacion_id' => $ubicacionId,
                 'turno' => $turnoNombre,
+                'tipo_turno' => $turnoTipo,
                 'horas' => round($horasTurno, 2),
-                'valor_hora' => $valorHora,
+                'valor_hora' => round($valorHora, 2),
                 'costo_hora' => round($costoHora, 2),
                 'tiene_almuerzo' => $tieneAlmuerzo,
-                'valor_almuerzo' => $valorTicketAlmuerzo,
+                'valor_almuerzo' => round($valorTicketAlmuerzo, 2),
                 'costo_almuerzo' => round($costoAlmuerzo, 2),
                 'total_dia' => round($costoDia, 2),
                 'marcaciones' => $marcacionesDelDia->count(),
@@ -168,8 +186,14 @@ class CostoManoObraReportController extends Controller
             ],
             'contratistas' => $contratistas,
             'parametros' => [
-                'valor_hora_contratista' => $valorHora,
-                'valor_ticket_almuerzo' => $valorTicketAlmuerzo,
+                'valor_hora_contratista' => ConfiguracionParametro::valorEnFecha(
+                    'valor_hora_contratista',
+                    $dateFrom->toDateString()
+                ),
+                'valor_ticket_almuerzo' => ConfiguracionParametro::valorEnFecha(
+                    'valor_ticket_almuerzo',
+                    $dateFrom->toDateString()
+                ),
             ],
             'filters' => [
                 'date_from' => $dateFrom->toDateString(),
@@ -185,9 +209,6 @@ class CostoManoObraReportController extends Controller
         $dateFrom = $request->dateFrom();
         $dateTo = $request->dateTo();
         $contratistaIds = $request->contratistaIds();
-
-        $valorHora = ConfiguracionParametro::valor('valor_hora_contratista');
-        $valorTicketAlmuerzo = ConfiguracionParametro::valor('valor_ticket_almuerzo');
 
         $query = MarcacionPacking::query()
             ->with(['trabajador.contratista'])
@@ -254,14 +275,18 @@ class CostoManoObraReportController extends Controller
 
             $contratista = $trabajador->contratista;
             $fecha = $primera->marcado_en->toDateString();
+            $ubicacionId = $primera->ubicacion_id;
+            $contratistaId = $contratista?->id;
 
             $turnosDelDia = $turnosByDate[$fecha] ?? collect();
             $horasTurno = 0.0;
             $turnoNombre = null;
+            $turnoTipo = null;
 
             if ($turnosDelDia->isNotEmpty()) {
                 $turno = $turnosDelDia->first();
                 $turnoNombre = $turno->nombre;
+                $turnoTipo = $turno->tipo_turno;
                 $inicio = $turno->hora_inicio;
                 $fin = $turno->hora_fin;
                 $horasTurno = $inicio->diffInMinutes($fin) / 60;
@@ -270,6 +295,21 @@ class CostoManoObraReportController extends Controller
                 $ultimaHora = $marcacionesDelDia->max('marcado_en');
                 $horasTurno = $primeraHora->diffInMinutes($ultimaHora) / 60;
             }
+
+            $valorHora = ConfiguracionParametro::valorEnFecha(
+                'valor_hora_contratista',
+                $fecha,
+                $contratistaId,
+                $ubicacionId,
+                $turnoTipo
+            );
+            $valorTicketAlmuerzo = ConfiguracionParametro::valorEnFecha(
+                'valor_ticket_almuerzo',
+                $fecha,
+                $contratistaId,
+                $ubicacionId,
+                $turnoTipo
+            );
 
             $tieneAlmuerzo = in_array($trabajador->id, $valesByDate[$fecha] ?? []);
             $costoAlmuerzo = $tieneAlmuerzo ? $valorTicketAlmuerzo : 0.0;
@@ -284,7 +324,7 @@ class CostoManoObraReportController extends Controller
                 $contratista?->razon_social ?? '-',
                 $turnoNombre ?? '-',
                 round($horasTurno, 2),
-                $valorHora,
+                round($valorHora, 2),
                 round($costoHora, 2),
                 $tieneAlmuerzo ? 'Sí' : 'No',
                 round($costoAlmuerzo, 2),

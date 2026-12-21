@@ -18,6 +18,7 @@ class Turno extends Model
         'nombre',
         'hora_inicio',
         'hora_fin',
+        'tipo_turno',
         'descripcion',
         'activo',
         'personal_por_contratista',
@@ -28,11 +29,30 @@ class Turno extends Model
         return [
             'hora_inicio' => 'datetime:H:i:s',
             'hora_fin' => 'datetime:H:i:s',
+            'tipo_turno' => 'string',
             'activo' => 'boolean',
             'personal_por_contratista' => 'array',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    public function getTipoTurnoLabel(): string
+    {
+        return match ($this->tipo_turno) {
+            'nocturno' => 'Nocturno',
+            default => 'Diurno',
+        };
+    }
+
+    public function scopeDiurno($query)
+    {
+        return $query->where('tipo_turno', 'diurno');
+    }
+
+    public function scopeNocturno($query)
+    {
+        return $query->where('tipo_turno', 'nocturno');
     }
 
     /**

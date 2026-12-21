@@ -62,6 +62,7 @@ interface TurnoItem {
     nombre: string;
     hora_inicio: string;
     hora_fin: string;
+    tipo_turno: 'diurno' | 'nocturno' | 'intermedio';
     descripcion: string | null;
     activo: boolean;
     ubicaciones: Array<{
@@ -106,6 +107,7 @@ export default function TurnosIndex({
         nombre: '',
         hora_inicio: '08:00',
         hora_fin: '18:00',
+        tipo_turno: 'diurno',
         descripcion: '',
         activo: true,
         ubicacion_ids: [] as number[],
@@ -135,6 +137,7 @@ export default function TurnosIndex({
             nombre: '',
             hora_inicio: '08:00',
             hora_fin: '18:00',
+            tipo_turno: 'diurno',
             descripcion: '',
             activo: true,
             ubicacion_ids: ubicaciones.map((ubicacion) => ubicacion.id),
@@ -160,6 +163,7 @@ export default function TurnosIndex({
             nombre: turno.nombre,
             hora_inicio: turno.hora_inicio,
             hora_fin: turno.hora_fin,
+            tipo_turno: turno.tipo_turno,
             descripcion: turno.descripcion ?? '',
             activo: turno.activo,
             ubicacion_ids: turno.ubicaciones.map((ubicacion) => ubicacion.id),
@@ -372,6 +376,7 @@ export default function TurnosIndex({
                                 <TableRow>
                                     <TableHead>Turno</TableHead>
                                     <TableHead>Horario</TableHead>
+                                    <TableHead>Tipo</TableHead>
                                     <TableHead>Ubicaciones</TableHead>
                                     <TableHead>Estado</TableHead>
                                     <TableHead>Descripción</TableHead>
@@ -403,6 +408,21 @@ export default function TurnosIndex({
                                                     {turno.hora_inicio} -{' '}
                                                     {turno.hora_fin}
                                                 </div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Badge
+                                                    variant={
+                                                        turno.tipo_turno ===
+                                                        'nocturno'
+                                                            ? 'destructive'
+                                                            : 'default'
+                                                    }
+                                                >
+                                                    {turno.tipo_turno ===
+                                                    'nocturno'
+                                                        ? 'Nocturno'
+                                                        : 'Diurno'}
+                                                </Badge>
                                             </TableCell>
                                             <TableCell>
                                                 <div className="flex max-w-xl flex-wrap gap-1.5">
@@ -563,6 +583,46 @@ export default function TurnosIndex({
                                 {turnoForm.errors.hora_fin && (
                                     <p className="text-sm text-destructive">
                                         {turnoForm.errors.hora_fin}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="grid gap-4 md:grid-cols-2">
+                            <div className="space-y-2">
+                                <Label htmlFor="tipo_turno">Tipo de turno</Label>
+                                <Select
+                                    id="tipo_turno"
+                                    value={turnoForm.data.tipo_turno}
+                                    onValueChange={(value) => {
+                                        turnoForm.setData(
+                                            "tipo_turno",
+                                            value as "diurno" | "nocturno",
+                                        );
+                                    }}
+                                >
+                                    <SelectTrigger id="tipo_turno">
+                                        <SelectValue
+                                            placeholder={
+                                                turnoForm.data.tipo_turno ===
+                                                "nocturno"
+                                                    ? "Nocturno"
+                                                    : "Diurno"
+                                            }
+                                        />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="diurno">
+                                            Diurno
+                                        </SelectItem>
+                                        <SelectItem value="nocturno">
+                                            Nocturno
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                {turnoForm.errors.tipo_turno && (
+                                    <p className="text-sm text-destructive">
+                                        {turnoForm.errors.tipo_turno}
                                     </p>
                                 )}
                             </div>

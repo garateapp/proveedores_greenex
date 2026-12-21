@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ConfiguracionParametroRequest;
 use App\Models\ConfiguracionParametro;
+use App\Models\Contratista;
+use App\Models\Ubicacion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,6 +19,7 @@ class ConfiguracionParametroController extends Controller
         $search = $request->input('search');
 
         $parametros = ConfiguracionParametro::query()
+            ->with(['contratista', 'ubicacion'])
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('clave', 'like', "%{$search}%")
@@ -33,6 +36,11 @@ class ConfiguracionParametroController extends Controller
                 'clave' => $p->clave,
                 'valor' => $p->valor,
                 'descripcion' => $p->descripcion,
+                'contratista_id' => $p->contratista_id,
+                'contratista_nombre' => $p->contratista?->razon_social,
+                'ubicacion_id' => $p->ubicacion_id,
+                'ubicacion_nombre' => $p->ubicacion?->nombre,
+                'turno_tipo' => $p->turno_tipo,
                 'vigente_desde' => $p->vigente_desde?->format('d/m/Y') ?? '-',
                 'vigente_hasta' => $p->vigente_hasta?->format('d/m/Y') ?? '-',
                 'is_active' => $p->is_active,
@@ -46,7 +54,20 @@ class ConfiguracionParametroController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('admin/configuracion-parametros/create');
+        return Inertia::render('admin/configuracion-parametros/create', [
+            'contratistas' => Contratista::query()
+                ->select(['id', 'razon_social'])
+                ->orderBy('razon_social')
+                ->get()
+                ->map(fn (Contratista $c) => ['id' => $c->id, 'nombre' => $c->razon_social])
+                ->values(),
+            'ubicaciones' => Ubicacion::query()
+                ->select(['id', 'nombre', 'padre_id'])
+                ->orderBy('nombre')
+                ->get()
+                ->map(fn (Ubicacion $u) => ['id' => $u->id, 'nombre' => $u->nombre_completo ?? $u->nombre])
+                ->values(),
+        ]);
     }
 
     public function store(ConfiguracionParametroRequest $request): RedirectResponse
@@ -65,10 +86,25 @@ class ConfiguracionParametroController extends Controller
                 'clave' => $configuracionParametro->clave,
                 'valor' => $configuracionParametro->valor,
                 'descripcion' => $configuracionParametro->descripcion,
+                'contratista_id' => $configuracionParametro->contratista_id,
+                'ubicacion_id' => $configuracionParametro->ubicacion_id,
+                'turno_tipo' => $configuracionParametro->turno_tipo,
                 'vigente_desde' => $configuracionParametro->vigente_desde?->format('Y-m-d'),
                 'vigente_hasta' => $configuracionParametro->vigente_hasta?->format('Y-m-d'),
                 'is_active' => $configuracionParametro->is_active,
             ],
+            'contratistas' => Contratista::query()
+                ->select(['id', 'razon_social'])
+                ->orderBy('razon_social')
+                ->get()
+                ->map(fn (Contratista $c) => ['id' => $c->id, 'nombre' => $c->razon_social])
+                ->values(),
+            'ubicaciones' => Ubicacion::query()
+                ->select(['id', 'nombre', 'padre_id'])
+                ->orderBy('nombre')
+                ->get()
+                ->map(fn (Ubicacion $u) => ['id' => $u->id, 'nombre' => $u->nombre_completo ?? $u->nombre])
+                ->values(),
         ]);
     }
 

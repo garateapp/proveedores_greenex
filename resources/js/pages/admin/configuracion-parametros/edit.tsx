@@ -7,11 +7,19 @@ import { Label } from '@/components/ui/label';
 import { ArrowLeft } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
+interface Option {
+    id: number;
+    nombre: string;
+}
+
 interface Parametro {
     id: number;
     clave: string;
     valor: number;
     descripcion: string;
+    contratista_id: number | null;
+    ubicacion_id: number | null;
+    turno_tipo: string | null;
     vigente_desde: string | null;
     vigente_hasta: string | null;
     is_active: boolean;
@@ -19,15 +27,22 @@ interface Parametro {
 
 interface Props {
     parametro: Parametro;
+    contratistas: Option[];
+    ubicaciones: Option[];
 }
 
 export default function EditConfiguracionParametro({
     parametro,
+    contratistas,
+    ubicaciones,
 }: Props) {
     const { data, setData, patch, processing, errors } = useForm({
         clave: parametro.clave,
         valor: parametro.valor.toString(),
         descripcion: parametro.descripcion,
+        contratista_id: parametro.contratista_id?.toString() ?? '',
+        ubicacion_id: parametro.ubicacion_id?.toString() ?? '',
+        turno_tipo: parametro.turno_tipo ?? '',
         vigente_desde: parametro.vigente_desde,
         vigente_hasta: parametro.vigente_hasta,
         is_active: parametro.is_active,
@@ -120,6 +135,88 @@ export default function EditConfiguracionParametro({
                                     {errors.descripcion && (
                                         <p className="text-sm text-destructive">
                                             {errors.descripcion}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="contratista_id">
+                                        Contratista (opcional)
+                                    </Label>
+                                    <select
+                                        id="contratista_id"
+                                        value={data.contratista_id}
+                                        onChange={(e) =>
+                                            setData(
+                                                'contratista_id',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="border border-input bg-background rounded-md px-3 py-2 text-sm w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    >
+                                        <option value="">
+                                            Todos (global)
+                                        </option>
+                                        {contratistas.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.nombre}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {errors.contratista_id && (
+                                        <p className="text-sm text-destructive">
+                                            {errors.contratista_id}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="ubicacion_id">
+                                        Ubicación (opcional)
+                                    </Label>
+                                    <select
+                                        id="ubicacion_id"
+                                        value={data.ubicacion_id}
+                                        onChange={(e) =>
+                                            setData('ubicacion_id', e.target.value)
+                                        }
+                                        className="border border-input bg-background rounded-md px-3 py-2 text-sm w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    >
+                                        <option value="">
+                                            Todas (global)
+                                        </option>
+                                        {ubicaciones.map((u) => (
+                                            <option key={u.id} value={u.id}>
+                                                {u.nombre}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {errors.ubicacion_id && (
+                                        <p className="text-sm text-destructive">
+                                            {errors.ubicacion_id}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="turno_tipo">
+                                        Tipo de Turno (opcional)
+                                    </Label>
+                                    <select
+                                        id="turno_tipo"
+                                        value={data.turno_tipo}
+                                        onChange={(e) =>
+                                            setData('turno_tipo', e.target.value)
+                                        }
+                                        className="border border-input bg-background rounded-md px-3 py-2 text-sm w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                    >
+                                        <option value="">Todos (global)</option>
+                                        <option value="diurno">Diurno</option>
+                                        <option value="nocturno">Nocturno</option>
+                                    </select>
+                                    {errors.turno_tipo && (
+                                        <p className="text-sm text-destructive">
+                                            {errors.turno_tipo}
                                         </p>
                                     )}
                                 </div>

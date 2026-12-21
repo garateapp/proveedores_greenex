@@ -28,6 +28,11 @@ interface Parametro {
     clave: string;
     valor: number;
     descripcion: string;
+    contratista_id: number | null;
+    contratista_nombre: string | null;
+    ubicacion_id: number | null;
+    ubicacion_nombre: string | null;
+    turno_tipo: string | null;
     vigente_desde: string;
     vigente_hasta: string;
     is_active: boolean;
@@ -130,6 +135,9 @@ export default function ConfiguracionParametrosIndex({
                                     <TableHead>Clave</TableHead>
                                     <TableHead>Descripción</TableHead>
                                     <TableHead className="text-right">Valor</TableHead>
+                                    <TableHead>Contratista</TableHead>
+                                    <TableHead>Ubicación</TableHead>
+                                    <TableHead>Turno</TableHead>
                                     <TableHead>Vigente Desde</TableHead>
                                     <TableHead>Vigente Hasta</TableHead>
                                     <TableHead className="text-center">Estado</TableHead>
@@ -139,7 +147,7 @@ export default function ConfiguracionParametrosIndex({
                             <TableBody>
                                 {parametros.data.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={7} className="text-center py-8">
+                                        <TableCell colSpan={10} className="text-center py-8">
                                             No se encontraron parámetros.
                                         </TableCell>
                                     </TableRow>
@@ -154,6 +162,19 @@ export default function ConfiguracionParametrosIndex({
                                                 ${p.valor.toLocaleString('es-CL', {
                                                     minimumFractionDigits: 2,
                                                 })}
+                                            </TableCell>
+                                            <TableCell className="text-sm">
+                                                {p.contratista_nombre ?? 'Todos'}
+                                            </TableCell>
+                                            <TableCell className="text-sm">
+                                                {p.ubicacion_nombre ?? 'Todas'}
+                                            </TableCell>
+                                            <TableCell className="text-sm">
+                                                {p.turno_tipo
+                                                    ? p.turno_tipo === 'nocturno'
+                                                        ? 'Nocturno'
+                                                        : 'Diurno'
+                                                    : 'Todos'}
                                             </TableCell>
                                             <TableCell>{p.vigente_desde}</TableCell>
                                             <TableCell>{p.vigente_hasta}</TableCell>
