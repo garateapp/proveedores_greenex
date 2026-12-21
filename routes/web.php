@@ -180,14 +180,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->except(['show'])
             ->middleware('can:configurarParametros');
 
-        // Reporte de costo de mano de obra
-        Route::get('reportes/costo-mano-obra', [CostoManoObraReportController::class, 'index'])
-            ->name('reportes.costo-mano-obra.index')
-            ->middleware('can:configurarParametros');
-        Route::get('reportes/costo-mano-obra/export', [CostoManoObraReportController::class, 'export'])
-            ->name('reportes.costo-mano-obra.export')
-            ->middleware('can:configurarParametros');
-
         // Traspaso masivo de trabajadores entre contratistas (antes del resource para evitar conflicto)
         Route::prefix('contratistas')->name('contratistas.')->group(function () {
             Route::get('transferencia', [TransferenciaTrabajadorController::class, 'create'])->name('transferencia');
@@ -198,6 +190,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Gestión de contratistas
         Route::resource('contratistas', \App\Http\Controllers\Admin\ContratistaManagementController::class);
+    });
+
+    // Reporte de costo de mano de obra (usa gate configurarParametros, no requiere middleware admin)
+    Route::prefix('admin/reportes')->name('admin.reportes.')->middleware('can:configurarParametros')->group(function () {
+        Route::get('costo-mano-obra', [CostoManoObraReportController::class, 'index'])
+            ->name('costo-mano-obra.index');
+        Route::get('costo-mano-obra/export', [CostoManoObraReportController::class, 'export'])
+            ->name('costo-mano-obra.export');
     });
 
     // Filtro Garate — panel web

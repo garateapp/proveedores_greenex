@@ -128,7 +128,7 @@ class User extends Authenticatable
      */
     public function puedeConfigurarParametros(): bool
     {
-        return $this->hasRole('configurador') || $this->isAdmin();
+        return $this->hasRole('configurador');
     }
 
     /**

@@ -76,6 +76,11 @@ class CostoManoObraReportController extends Controller
             /** @var \App\Models\MarcacionPacking $primera */
             $primera = $marcacionesDelDia->first();
             $trabajador = $primera->trabajador;
+
+            if (! $trabajador) {
+                continue;
+            }
+
             $contratista = $trabajador->contratista;
             $fecha = $primera->marcado_en->toDateString();
 
@@ -242,6 +247,11 @@ class CostoManoObraReportController extends Controller
             /** @var \App\Models\MarcacionPacking $primera */
             $primera = $marcacionesDelDia->first();
             $trabajador = $primera->trabajador;
+
+            if (! $trabajador) {
+                continue;
+            }
+
             $contratista = $trabajador->contratista;
             $fecha = $primera->marcado_en->toDateString();
 

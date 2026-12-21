@@ -26,8 +26,8 @@ class CostoManoObraReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'date_from' => ['required', 'date_format:Y-m-d'],
-            'date_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
             'contratista_ids' => ['nullable', 'array'],
             'contratista_ids.*' => ['integer', 'exists:contratistas,id'],
             'periodo' => ['nullable', 'string', 'in:diario,semanal,mensual'],
@@ -36,12 +36,24 @@ class CostoManoObraReportRequest extends FormRequest
 
     public function dateFrom(): Carbon
     {
-        return Carbon::parse($this->validated('date_from'), config('app.timezone', 'America/Santiago'))->startOfDay();
+        $dateFrom = $this->validated('date_from');
+
+        if (! $dateFrom) {
+            return now(config('app.timezone', 'America/Santiago'))->startOfMonth();
+        }
+
+        return Carbon::parse($dateFrom, config('app.timezone', 'America/Santiago'))->startOfDay();
     }
 
     public function dateTo(): Carbon
     {
-        return Carbon::parse($this->validated('date_to'), config('app.timezone', 'America/Santiago'))->endOfDay();
+        $dateTo = $this->validated('date_to');
+
+        if (! $dateTo) {
+            return now(config('app.timezone', 'America/Santiago'))->endOfMonth();
+        }
+
+        return Carbon::parse($dateTo, config('app.timezone', 'America/Santiago'))->endOfDay();
     }
 
     public function contratistaIds(): array
